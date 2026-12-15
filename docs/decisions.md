@@ -4,6 +4,14 @@ Each entry records what was decided, why, and what else was considered. Newest f
 
 ---
 
+### D-048 · An outside scheduler starts the daily job on time
+**Date:** 2026-12-15
+**Decision:** cron-job.org (free) starts the daily workflow through GitHub's `workflow_dispatch` API at 16:20, 17:20, 20:20 and 23:20 IST, Monday–Friday. It uses a fine-grained GitHub token limited to this repository with only "Actions: read and write". The GitHub `schedule` runs from D-047 stay as a backup.
+**Why:** The 13 runs a day from D-047 still missed 16 Nov. GitHub started nothing between 15:42 IST (before the 16:00 cutoff) and 02:09 IST (after Yahoo had dropped the close), and the session stays a permanent gap (D-015). cron-job.org starts jobs on the minute, so the first run lands about 20 minutes after the close is final. Re-running is safe (D-015), so the extra runs cost nothing.
+**Alternatives:** Vercel Cron (no new account, but the free plan only promises to run within the scheduled hour, and it needs a serverless function); Cloudflare Workers cron (another account and code to deploy); a paid Render cron job; more GitHub `schedule` lines (same late starts).
+
+---
+
 ### D-047 · Run the daily job many times a day, and alert on a missed window
 **Date:** 2026-11-09
 **Decision:** Run `jobs.daily` 13 times on weekdays (16:07–22:13 IST, then 05:17–08:23 IST for the previous session) and twice on Saturday, at odd minutes. Rebuild the site only when calls were published, and send healthchecks.io a fail ping when a session's calls miss their publish window.
