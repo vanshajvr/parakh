@@ -35,7 +35,7 @@ python -m jobs.retrain --publish     # create tables, store the model as the act
 python -m jobs.daily                 # refresh prices, score matured calls, publish the next calls
 ```
 
-In production the jobs run in GitHub Actions with a `DATABASE_URL` repository secret: [daily](../.github/workflows/daily.yml) several times each weekday evening and early morning ([D-047](decisions.md)), [retrain](../.github/workflows/retrain.yml) on Saturdays, and a monthly [keepalive](../.github/workflows/keepalive.yml). The ledger rules are in [decision D-015](decisions.md). The news job (`python -m jobs.news`) is paused and has no schedule: Google News feeds may only be shown in a personal feed reader ([D-042](decisions.md)).
+In production the jobs run in GitHub Actions with a `DATABASE_URL` repository secret: [daily](../.github/workflows/daily.yml), started on time each weekday evening by cron-job.org ([D-048](decisions.md)) and several more times by GitHub's own schedule as a backup ([D-047](decisions.md)), [retrain](../.github/workflows/retrain.yml) on Saturdays, and a monthly [keepalive](../.github/workflows/keepalive.yml). The ledger rules are in [decision D-015](decisions.md). The news job (`python -m jobs.news`) is paused and has no schedule: Google News feeds may only be shown in a personal feed reader ([D-042](decisions.md)).
 
 ### API
 
@@ -96,6 +96,28 @@ Each scheduled job finishes by pinging [healthchecks.io](https://healthchecks.io
 Until a secret is set, that workflow simply skips its ping. Market holidays will show as a late daily run, which is expected.
 
 **Fresh prices for the time machine (optional).** In Vercel: Project → Settings → Git → Deploy Hooks, create a hook for `main`, and store its URL as the `VERCEL_DEPLOY_HOOK_URL` repository secret. The daily job then rebuilds the site after each run, so the static price file includes the latest close ([D-044](decisions.md)). Without it, the file refreshes on each deploy.
+
+**On-time daily runs (cron-job.org).** GitHub often starts scheduled runs hours late, so an outside scheduler starts the daily job on the minute ([D-048](decisions.md)). To set it up, once:
+
+1. **Token.** In GitHub: profile picture → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Name it `parakh-cron`, set **Repository access** to *Only select repositories* → `vanshajvr/parakh`, and under **Repository permissions** set **Actions** to *Read and write* (nothing else). Pick the longest expiry you're comfortable with and put a reminder in your calendar to renew it.
+2. **Job.** Create a free account at [cron-job.org](https://cron-job.org), then Create cronjob:
+   - **URL:** `https://api.github.com/repos/vanshajvr/parakh/actions/workflows/daily.yml/dispatches`
+   - **Schedule:** Custom, time zone **Asia/Kolkata**, days Monday–Friday, hours `16, 17, 20, 23`, minute `20` (16:20, 17:20, 20:20 and 23:20 IST).
+   - **Advanced → Request method:** `POST`
+   - **Advanced → Headers:**
+
+     | Key | Value |
+     |---|---|
+     | `Authorization` | `Bearer <the token from step 1>` |
+     | `Accept` | `application/vnd.github+json` |
+     | `X-GitHub-Api-Version` | `2022-11-28` |
+     | `Content-Type` | `application/json` |
+
+   - **Advanced → Request body:** `{"ref":"main"}`
+   - **Notifications:** turn on "the execution of the cronjob fails", so an expired token is noticed. GitHub's backup runs would hide it from healthchecks.io.
+3. Click **Test run**. GitHub answers `204 No Content`, and a new "Daily ledger" run with the event `workflow_dispatch` appears in the Actions tab. A `401` means the token is wrong or expired. A `403` or `404` means it lacks Actions write access or isn't scoped to this repository.
+
+Re-running the daily job is always safe (D-015), so extra runs from this and from GitHub's schedule cost nothing.
 
 ## Before merging a phase
 

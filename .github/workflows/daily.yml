@@ -2,6 +2,8 @@ name: Daily ledger
 
 # After the NSE close: score matured calls and publish the next session's calls.
 on:
+  # cron-job.org starts this on the minute through workflow_dispatch at 16:20, 17:20, 20:20 and 23:20 IST
+  # on weekdays (D-048, setup in docs/development.md). The schedule below is the backup.
   schedule:
     # Yahoo shows a session's close from the close until midnight IST, then drops it until a batch
     # rewrites it the next morning. GitHub often starts scheduled runs hours late (6-7 hours in
