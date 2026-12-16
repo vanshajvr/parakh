@@ -10,8 +10,15 @@ describe('charges', () => {
   })
 
   it('charge ETFs far less STT', () => {
-    expect(charges('buy', 100_000, true).stt).toBe(0)
-    expect(charges('sell', 100_000, true).stt).toBe(1)
+    expect(charges('buy', 100_000, 'etf').stt).toBe(0)
+    expect(charges('sell', 100_000, 'etf').stt).toBe(1)
+  })
+
+  it('charge a gold ETF no STT at all', () => {
+    expect(charges('buy', 100_000, 'goldEtf').stt).toBe(0)
+    const sell = charges('sell', 100_000, 'goldEtf')
+    expect(sell.stt).toBe(0)
+    expect(sell.total).toBeCloseTo(sell.exchange + sell.sebi + sell.gst + sell.dp, 2)
   })
 
   it('buy only whole shares that fit the budget with charges', () => {
@@ -20,6 +27,6 @@ describe('charges', () => {
     const two = 2 * 1_000 + charges('buy', 2_000).total
     expect(affordable(two, 1_000)).toBe(2)
     expect(affordable(two - 0.01, 1_000)).toBe(1)
-    expect(affordable(100_000, 257.22, true)).toBe(388)
+    expect(affordable(100_000, 257.22, 'etf')).toBe(388)
   })
 })

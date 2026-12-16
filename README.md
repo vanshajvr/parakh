@@ -15,7 +15,7 @@
 ### The time machine: practice on real markets
 
 - **Pick a period and an amount:** the 2020 crash, the 2021 rally, 18 flat months, a decade of SIP, or a **mystery** period with the dates hidden, so hindsight can't help.
-- **Let time run:** buy and sell any NIFTY 50 stock or a real index fund (NIFTYBEES) with virtual money. Orders fill at the next day's open, in whole shares, with real charges itemised: STT, exchange fees, stamp duty, GST and the depository charge. Prices are adjusted for later splits, bonuses and dividends, so a share can look cheaper than it did at the time; gains in rupees work out nearly the same (whole-share rounding and leftover cash differ).
+- **Let time run:** buy and sell any NIFTY 50 stock, a real index fund (NIFTYBEES) or a gold ETF (GOLDBEES) with virtual money. Orders fill at the next day's open, in whole shares, with real charges itemised: STT, exchange fees, stamp duty, GST and the depository charge. Prices are adjusted for later splits, bonuses and dividends, so a share can look cheaper than it did at the time; gains in rupees work out nearly the same (whole-share rounding and leftover cash differ).
 - **The market interrupts you.** In a sharp fall or rally, or when your own money is 15% down, the game stops and asks: hold, sell or buy more? It shows only what you could have known that day.
 - **A report card, not a score:** you against the same money left in the index fund, what followed each of your choices, and short lessons linked to what you did (selling in a fall, idle cash, charges, survivorship bias…). A win is called luck: one period proves nothing.
 - **Shown, not told:** a picture strip and a spotlight tour on the first game, with "start here" nudges until the first order ([D-041](docs/decisions.md)).

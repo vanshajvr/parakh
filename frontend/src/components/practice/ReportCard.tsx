@@ -42,6 +42,7 @@ export function ReportCard({ market, result, fund, prompts, when, revealed, isMy
       case 'concentration': return r.concentration(n.symbol, pct(n.share))
       case 'stockPicking': return r.stockPicking
       case 'sip': return r.sip(n.instalments)
+      case 'gold': return n.gold == null || n.fund == null ? r.goldBought : r.gold(moved(n.gold)!, moved(n.fund)!)
       case 'result': return Math.abs(n.gap) < 1 ? r.level : n.gap > 0 ? r.beat(money(n.gap)) : r.behind(money(-n.gap))
     }
   }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n, type Messages } from '../../i18n'
 import { money, price } from '../../lib/format'
 import { affordable, charges } from '../../lib/sim/charges'
-import { lastClose, type Market, type NewOrder } from '../../lib/sim/engine'
+import { kindOf, lastClose, type Market, type NewOrder } from '../../lib/sim/engine'
 import { Term } from '../Term'
 import { NumberField } from './NumberField'
 
@@ -25,8 +25,8 @@ export function OrderSheet({ market, symbol, side, day, cash, held, onOrder, onC
   const { m } = useI18n()
   const o = m.practice.order
   const quote = lastClose(market, symbol, day) ?? 0
-  const etf = symbol === market.indexFund
-  const maxShares = affordable(cash, quote, etf)
+  const kind = kindOf(market, symbol)
+  const maxShares = affordable(cash, quote, kind)
   const [mode, setMode] = useState<'amount' | 'shares'>('amount')
   const [amount, setAmount] = useState<number | null>(side === 'buy' ? Math.min(Math.floor(cash), 10_000) : null)
   const [shares, setShares] = useState<number | null>(side === 'sell' ? held : Math.min(maxShares, 1))
@@ -41,8 +41,8 @@ export function OrderSheet({ market, symbol, side, day, cash, held, onOrder, onC
 
   const qty = side === 'sell' ? Math.min(shares ?? 0, held)
     : mode === 'shares' ? Math.min(shares ?? 0, maxShares)
-    : affordable(Math.min(amount ?? 0, cash), quote, etf)
-  const c = charges(side, qty * quote, etf)
+    : affordable(Math.min(amount ?? 0, cash), quote, kind)
+  const c = charges(side, qty * quote, kind)
   const lines = (Object.entries(o.lines) as [keyof Messages['practice']['order']['lines'], string][]).filter(([k]) => c[k] > 0)
   const pill = (on: boolean) => `h-9 cursor-pointer rounded-full px-3.5 text-[13px] ${on ? 'bg-surface font-semibold text-ink shadow-sm' : 'font-medium text-muted'}`
   const preset = 'h-8 cursor-pointer rounded-full border border-line-2 bg-surface px-3 text-xs font-medium text-ink'

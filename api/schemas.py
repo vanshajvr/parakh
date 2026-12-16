@@ -229,6 +229,8 @@ class SimMarket(BaseModel):
 
     dates: list[date]
     index_fund: str
+    # A gold ETF: bought like a share, compared with the index fund on the report card (D-049).
+    gold_fund: str
     # The NIFTY 50 index level each day, for reference (the index fund is what you can buy).
     index: list[float | None]
     stocks: list[SimStock]

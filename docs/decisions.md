@@ -4,6 +4,17 @@ Each entry records what was decided, why, and what else was considered. Newest f
 
 ---
 
+### D-049 · Gold in the time machine, and no prices on split glitch days
+**Date:** 2026-12-17
+**Decision:**
+- GOLDBEES, a real gold ETF, can be bought in the time machine next to NIFTYBEES. It is charged no STT, because STT applies only to shares and equity funds. A game where you bought gold adds a report-card note comparing gold with the index fund over the period, and a "What gold does" lesson. Gold is kept out of the survivorship and "one stock" notes, which don't apply to it. The benchmark stays the index fund.
+- Days where the feed shows a price on the wrong side of a split and then snaps back are dropped when the API builds the simulator's prices (`ml/clean.py`). The rule: more than halved or doubled against the last good day, and back within 5 days. It applies to 4 rows in all the data: NIFTYBEES (1:10 split) and GOLDBEES (1:100) on 19 and 20 Dec 2019. Those days have no price, like any other day without trading.
+**Why:** Gold is the asset most Indian families already own, and "gold or the index fund" is a question beginners actually ask. A gold ETF answers it with the same rules as the rest of the game, unlike MCX futures (leverage, lot sizes, expiries) or crypto (24-hour trading, a different tax regime). Checking GOLDBEES's history turned up the December 2019 glitch, which was already live for NIFTYBEES: a game spanning that week saw a fake 90% fall, and an order filling on those days got ten times the units.
+**Alternatives:** Dropping them at download (the rows already stored would stay, since the daily job only adds and updates prices); hand-listing the bad dates (misses the next glitch); SGBs (not tradable day to day, and their interest would need modelling).
+**Open:** Tata Motors (TMPV) falls about 40% on 14 Oct 2025 because of its demerger, and the game doesn't give holders the new company's shares. That's a real move, so the glitch rule rightly keeps it, but it still overstates the loss. It needs a corporate-action fix of its own.
+
+---
+
 ### D-048 · An outside scheduler starts the daily job on time
 **Date:** 2026-12-15
 **Decision:** cron-job.org (free) starts the daily workflow through GitHub's `workflow_dispatch` API at 16:20, 17:20, 20:20 and 23:20 IST, Monday–Friday. It uses a fine-grained GitHub token limited to this repository with only "Actions: read and write". The GitHub `schedule` runs from D-047 stay as a backup.

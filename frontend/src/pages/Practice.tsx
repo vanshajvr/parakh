@@ -332,7 +332,8 @@ function MarketList({ market, day, holdings, onBuy, disabled, hint }: {
   const { m } = useI18n()
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const rows = [market.indexFund, ...market.symbols.filter((s) => s !== market.indexFund).sort()]
+  const funds = [market.indexFund, market.goldFund].filter(Boolean)
+  const rows = [...funds, ...market.symbols.filter((s) => !funds.includes(s)).sort()]
     .filter((s) => !q || `${s} ${market.info[s].name}`.toLowerCase().includes(q))
   return (
     <Card className="flex flex-col gap-2 p-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]">
@@ -357,7 +358,7 @@ function MarketList({ market, day, holdings, onBuy, disabled, hint }: {
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
                   {symbol}
-                  {symbol === market.indexFund && <span className="rounded-full bg-chip px-1.5 py-px text-[10px] font-medium text-ink-2">{m.practice.indexFundTag}</span>}
+                  {funds.includes(symbol) && <span className="rounded-full bg-chip px-1.5 py-px text-[10px] font-medium text-ink-2">{symbol === market.indexFund ? m.practice.indexFundTag : m.practice.goldTag}</span>}
                 </span>
                 <span className="truncate text-xs text-muted">
                   {holdings[symbol] ? `${m.practice.held(holdings[symbol])} · ` : ''}{market.info[symbol].name}

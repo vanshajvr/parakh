@@ -27,6 +27,7 @@ from api.schemas import (
 )
 from ledger.scoring import IST, progress
 from ml import config
+from ml.clean import drop_split_glitches
 from ml.features import FEATURE_INFO, model_features
 from ml.metrics import calibration_table, call_stats
 from ml.signals import LEAN_LABELS
@@ -488,8 +489,9 @@ def news(
     ]
 
 
-# The index fund isn't a NIFTY 50 member, so it gets its own name and sector here.
+# The two funds aren't NIFTY 50 members, so they get their own names and sectors here.
 INDEX_FUND_INFO = ("Nippon India ETF Nifty 50 BeES", "Index fund")
+GOLD_FUND_INFO = ("Nippon India ETF Gold BeES", "Gold")
 
 
 def sim_market(prices: pd.DataFrame) -> SimMarket:
@@ -497,7 +499,9 @@ def sim_market(prices: pd.DataFrame) -> SimMarket:
 
     That drops placeholder rows the feed adds on market holidays (zero volume, flat prices) and
     keeps real sessions where the index row happens to be missing (see analysis/, section 6).
+    Days where the feed shows a price on the wrong side of a split are left without a price (D-049).
     """
+    prices = drop_split_glitches(prices)
     members = prices[prices["ticker"].isin(config.MARKET_TICKERS)]
     traded = members[members["volume"].fillna(0) > 0].groupby("date")["ticker"].nunique()
     dates = sorted(traded[traded >= len(config.MARKET_TICKERS) / 2].index)
@@ -514,9 +518,9 @@ def sim_market(prices: pd.DataFrame) -> SimMarket:
     stocks = [
         SimStock(symbol=t.removesuffix(".NS"), name=name, sector=sector, covered=t in config.STOCKS,
                  open=series(t, "open"), close=series(t, "close"))
-        for t, (name, sector) in [*config.MARKET.items(), (config.INDEX_FUND, INDEX_FUND_INFO)]
+        for t, (name, sector) in [*config.MARKET.items(), (config.INDEX_FUND, INDEX_FUND_INFO), (config.GOLD_FUND, GOLD_FUND_INFO)]
     ]
-    return SimMarket(dates=dates, index_fund=config.INDEX_FUND.removesuffix(".NS"),
+    return SimMarket(dates=dates, index_fund=config.INDEX_FUND.removesuffix(".NS"), gold_fund=config.GOLD_FUND.removesuffix(".NS"),
                      index=series(config.BENCHMARK, "close"), stocks=stocks)
 
 
@@ -526,7 +530,7 @@ _sim_cache: dict[tuple, SimMarket] = {}
 
 @app.get("/api/sim/prices", response_model=SimMarket)
 def sim_prices(response: Response, repo: Repository = Depends(get_repo)):
-    """Every NIFTY 50 stock and the index fund, open and close per trading day since 2016."""
+    """Every NIFTY 50 stock, the index fund and the gold ETF: open and close per trading day since 2016."""
     response.headers["Cache-Control"] = "public, max-age=3600"
     prices = repo.sim_prices()
     key = (len(prices), str(prices["date"].max()) if len(prices) else "")
