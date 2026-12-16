@@ -39,6 +39,17 @@ describe('buildReport', () => {
     expect(r.lessons).toEqual(expect.arrayContaining(['fomo', 'costs', 'cash', 'concentration', 'survivorship']))
   })
 
+  it('compares gold with the index fund, and keeps it out of the stock-picking notes', () => {
+    const r = play([{ day: base.start, symbol: 'GOLDBEES', side: 'buy', amount: 100_000 }])
+    const gold = r.notes.find((n) => n.kind === 'gold')!
+    expect(gold).toMatchObject({ lesson: 'gold' })
+    expect(gold.kind === 'gold' && gold.gold).toBeGreaterThan(0) // gold rose through the 2020 crash
+    expect(gold.kind === 'gold' && gold.fund).not.toBeNull()
+    expect(r.notes.map((n) => n.kind)).not.toEqual(expect.arrayContaining(['stockPicking']))
+    expect(r.notes.map((n) => n.kind)).not.toEqual(expect.arrayContaining(['concentration']))
+    expect(r.lessons).toContain('gold')
+  })
+
   it('calls a win luck and a loss to the index fund what it is', () => {
     const left = play([{ day: base.start, symbol: 'NIFTYBEES', side: 'buy', amount: 100_000 }])
     expect(left.notes.at(-1)).toMatchObject({ kind: 'result', lesson: 'indexFund' })

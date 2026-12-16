@@ -91,7 +91,9 @@ MARKET_TICKERS = list(MARKET)
 # The index fund in the practice simulator (decision D-039): a real NIFTY 50 ETF, because the index
 # itself leaves out dividends and an ETF's price includes them, minus its fees.
 INDEX_FUND = "NIFTYBEES.NS"
-EXTRA_TICKERS = [t for t in MARKET_TICKERS if t not in STOCKS] + [INDEX_FUND]
+# A gold ETF, so a game can compare gold with the market (decision D-049). Not a NIFTY 50 member.
+GOLD_FUND = "GOLDBEES.NS"
+EXTRA_TICKERS = [t for t in MARKET_TICKERS if t not in STOCKS] + [INDEX_FUND, GOLD_FUND]
 BENCHMARK = "^NSEI"
 START_DATE = "2016-01-01"
 

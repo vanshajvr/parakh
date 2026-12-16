@@ -1,5 +1,5 @@
 import type { components } from '../../api/schema'
-import { affordable, charges, type Charges, type Side } from './charges'
+import { affordable, charges, type Charges, type Kind, type Side } from './charges'
 
 /**
  * The time machine's engine (decision D-039): pure functions from a game (its settings and the
@@ -17,6 +17,8 @@ export type Market = {
   dates: string[]
   symbols: string[]
   indexFund: string
+  /** A gold ETF, for comparing gold with the market (D-049); '' if the prices don't have it yet. */
+  goldFund: string
   /** The NIFTY 50 level each day, for reference. */
   index: (number | null)[]
   open: Record<string, (number | null)[]>
@@ -31,7 +33,15 @@ export function toMarket(m: SimMarket): Market {
     close[s.symbol] = s.close
     info[s.symbol] = { name: s.name, sector: s.sector, covered: s.covered }
   }
-  return { dates: m.dates, symbols: m.stocks.map((s) => s.symbol), indexFund: m.index_fund, index: m.index, open, close, info }
+  // A price file saved before gold was added (or before its prices arrived) has no usable gold series.
+  const goldFund = m.gold_fund && close[m.gold_fund]?.some((v) => v != null) ? m.gold_fund : ''
+  const symbols = m.stocks.map((s) => s.symbol).filter((s) => s !== m.gold_fund || goldFund)
+  return { dates: m.dates, symbols, indexFund: m.index_fund, goldFund, index: m.index, open, close, info }
+}
+
+/** How a symbol is taxed when traded: a share, the equity index fund, or the gold ETF. */
+export function kindOf(market: Market, symbol: string): Kind {
+  return symbol === market.indexFund ? 'etf' : symbol === market.goldFund ? 'goldEtf' : 'share'
 }
 
 /** Placed after the close of `day`; fills at the open of `day + 1`. Buy by rupee amount or by shares; sell by shares. */
@@ -111,10 +121,10 @@ export function simulate(market: Market, game: Game, upTo = game.end): Result {
   const buy = (day: number, symbol: string, budget: number, isSip = false, limit = Infinity): boolean => {
     const price = market.open[symbol]?.[day] ?? null
     if (price == null) return false
-    const etf = symbol === market.indexFund
-    const qty = Math.min(limit, affordable(Math.min(budget, cash), price, etf))
+    const kind = kindOf(market, symbol)
+    const qty = Math.min(limit, affordable(Math.min(budget, cash), price, kind))
     if (qty === 0) return false
-    const value = qty * price, c = charges('buy', value, etf)
+    const value = qty * price, c = charges('buy', value, kind)
     cash -= value + c.total
     chargesPaid += c.total
     holdings[symbol] = (holdings[symbol] ?? 0) + qty
@@ -145,7 +155,7 @@ export function simulate(market: Market, game: Game, upTo = game.end): Result {
           rejections.push({ order: o, reason: 'nothing-to-sell' })
           continue
         }
-        const value = qty * price, c = charges('sell', value, o.symbol === market.indexFund)
+        const value = qty * price, c = charges('sell', value, kindOf(market, o.symbol))
         cash += value - c.total
         chargesPaid += c.total
         holdings[o.symbol] -= qty

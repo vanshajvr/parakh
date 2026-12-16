@@ -127,7 +127,7 @@ export const en = {
 
   practice: {
     title: 'The time machine',
-    intro: 'Go back to a real moment in the market with virtual money. Buy and sell real NIFTY 50 stocks or an index fund, let time run, and see whether you beat simply holding the index fund.',
+    intro: 'Go back to a real moment in the market with virtual money. Buy and sell real NIFTY 50 stocks, an index fund or gold, let time run, and see whether you beat simply holding the index fund.',
     pickPeriod: 'Pick a period',
     adjusted: 'Prices are adjusted for later splits, bonuses and dividends, so a share may look cheaper than it did on screens at the time. Gains and losses in rupees, dividends included, work out nearly the same; only whole-share rounding and leftover cash differ.',
     adjustedTag: 'Adjusted prices',
@@ -208,6 +208,7 @@ export const en = {
     market: 'Market',
     search: 'Search stocks',
     indexFundTag: 'Index fund',
+    goldTag: 'Gold',
     notListed: 'Not listed yet',
     buy: 'Buy',
     oneMonth: '1 month',
@@ -295,6 +296,8 @@ export const en = {
     concentration: (symbol: string, share: string) => `${share} of your money ended up in one stock, ${symbol}.`,
     stockPicking: 'You picked individual stocks from today\'s NIFTY 50: a list that already knows who survived.',
     sip: (n: number) => `${n} monthly instalments went in, at high prices and low ones alike.`,
+    gold: (gold: string, fund: string) => `You bought gold. Over the whole period gold went ${gold}, and the index fund went ${fund}.`,
+    goldBought: 'You bought gold.',
     beat: (gap: string) => `You beat the index fund by ${gap}. One period can't tell skill from luck.`,
     behind: (gap: string) => `The index fund beat you by ${gap}, without anyone making a single decision.`,
     level: 'You finished level with the index fund.',
@@ -312,6 +315,7 @@ export const en = {
     luck: { title: 'One win isn\'t proof', body: 'Over a year or two, plenty of people beat the index by chance, the same way some people win at a coin toss five times in a row. Skill only shows up over many periods. Try a mystery period, where you can\'t lean on knowing what came next.' },
     indexFund: { title: 'Why the index fund is hard to beat', body: 'The index fund owns the whole market, never panics, never chases, and pays almost no charges. To beat it, your picks have to do better than all 50 companies together, after your extra costs. Most professional funds fail to do that over ten years.' },
     survivorship: { title: 'Survivorship bias', body: 'The stocks in this game are today\'s NIFTY 50: the companies that did well enough to be in it now. Back in 2016 you couldn\'t have known which ones those would be, and some of the index\'s members then have since dropped out. Picking from a list of winners makes the past look easier than it was.' },
+    gold: { title: 'What gold does', body: 'Gold doesn\'t run a business or pay dividends, so its price moves for different reasons than shares. In this game\'s prices, gold rose 27% in 2020, the year the NIFTY 50 crashed and recovered, then fell 5% in 2021 while the index fund rose 26%. That\'s why many people keep a small slice in gold as a cushion, not as a replacement for the index fund.' },
     sip: { title: 'Why a SIP smooths the ride', body: 'The same amount every month buys more units when prices are low and fewer when they are high, so you never have to guess the right moment. It also turns a fall from a shock into a sale. The hardest part is simply not stopping.' },
   },
 
@@ -465,6 +469,7 @@ export const en = {
       nifty50: { term: 'NIFTY 50', short: 'The 50 biggest companies on the National Stock Exchange (NSE), combined into one number. When people say "the market is up today", they usually mean the NIFTY 50.', example: 'If the NIFTY 50 goes from 24,000 to 24,240, the market is up 1%.' },
       index: { term: 'Index', short: 'A single number that tracks how a group of stocks is doing, so you can see the whole group at a glance.', example: 'The NIFTY 50 tracks 50 large companies; the NIFTY Bank index tracks banks.' },
       indexFund: { term: 'Index fund', short: 'A fund that buys every stock in an index, so you get roughly the market\'s return for a small yearly fee. For most beginners it is the honest alternative to picking stocks.', example: '₹10,000 in a NIFTY 50 index fund is spread across all 50 companies.' },
+      goldEtf: { term: 'Gold ETF', short: 'A fund that holds real gold and trades on the exchange like a share, so you can own gold in small amounts without buying jewellery or coins. Its price follows the price of gold, minus a small yearly fee.', example: 'Buying ₹5,000 of GOLDBEES gets you ₹5,000 of gold, kept in a vault for you, with no making charges.' },
       etf: { term: 'ETF', short: 'Exchange-traded fund: an index fund you buy and sell on the exchange like a share, at the live price.', example: 'NIFTYBEES is an ETF that tracks the NIFTY 50.' },
       sip: { term: 'SIP', short: 'Systematic investment plan: investing a fixed amount on a fixed date every month, whatever the price that day.', example: '₹5,000 into an index fund on the 5th of every month.' },
       beatIndex: { term: 'Beat the index', short: 'Do better than the NIFTY 50 over the same period. It is the question every Parakh call answers.', example: 'Stock +3%, NIFTY 50 +1%: the stock beat the index by 2%.' },

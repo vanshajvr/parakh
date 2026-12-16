@@ -14,6 +14,13 @@ async function startCrash({ tour = false } = {}) {
 }
 
 describe('Practice', () => {
+  it('lists the index fund first and the gold ETF second, each with its tag', async () => {
+    await startCrash()
+    const [fund, gold] = screen.getAllByRole('listitem')
+    expect(fund.textContent).toMatch(/^NIFTYBEES\s*Index fund/)
+    expect(gold.textContent).toMatch(/^GOLDBEES\s*Gold/)
+  })
+
   it('buys the index fund at the next open and keeps the game on this device', async () => {
     await startCrash()
     expect(screen.getAllByText('₹1,00,000').length).toBeGreaterThan(0) // you and the index fund start level

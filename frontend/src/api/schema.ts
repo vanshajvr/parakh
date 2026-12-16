@@ -207,7 +207,7 @@ export interface paths {
         };
         /**
          * Sim Prices
-         * @description Every NIFTY 50 stock and the index fund, open and close per trading day since 2016.
+         * @description Every NIFTY 50 stock, the index fund and the gold ETF: open and close per trading day since 2016.
          */
         get: operations["sim_prices_api_sim_prices_get"];
         put?: never;
@@ -741,6 +741,8 @@ export interface components {
             dates: string[];
             /** Index Fund */
             index_fund: string;
+            /** Gold Fund */
+            gold_fund: string;
             /** Index */
             index: (number | null)[];
             /** Stocks */

@@ -1,4 +1,4 @@
-import type { Market, Result } from './engine'
+import { lastClose, type Market, type Result } from './engine'
 import { salesInFalls, summarise, type Summary } from './results'
 
 /**
@@ -13,7 +13,7 @@ export type Choice = 'hold' | 'sell' | 'buy'
 /** A moment the game stopped to ask, and what the player chose. */
 export type Prompt = { day: number; kind: PromptKind; change: number; choice?: Choice }
 
-export type LessonId = 'panic' | 'fomo' | 'timeInMarket' | 'costs' | 'cash' | 'concentration' | 'luck' | 'indexFund' | 'survivorship' | 'sip'
+export type LessonId = 'panic' | 'fomo' | 'timeInMarket' | 'costs' | 'cash' | 'concentration' | 'luck' | 'indexFund' | 'survivorship' | 'sip' | 'gold'
 
 export type Note =
   | { kind: 'decision'; prompt: Prompt & { choice: Choice }; fundAfter: number | null; lesson: LessonId }
@@ -23,6 +23,8 @@ export type Note =
   | { kind: 'concentration'; symbol: string; share: number; lesson: 'concentration' }
   | { kind: 'stockPicking'; lesson: 'survivorship' }
   | { kind: 'sip'; instalments: number; lesson: 'sip' }
+  /** You bought gold: how gold and the index fund each did over the whole game. */
+  | { kind: 'gold'; gold: number | null; fund: number | null; lesson: 'gold' }
   | { kind: 'result'; gap: number; lesson: 'luck' | 'indexFund' }
 
 export type Report = { you: Summary; fund: Summary; notes: Note[]; lessons: LessonId[] }
@@ -36,6 +38,11 @@ const CONCENTRATED = 0.5
 export function fundChange(market: Market, from: number, days = NEXT): number | null {
   const fund = market.close[market.indexFund]
   const a = fund[from], b = fund[Math.min(from + days, market.dates.length - 1)]
+  return a != null && b != null ? b / a - 1 : null
+}
+
+function change(market: Market, symbol: string, from: number, to: number): number | null {
+  const a = lastClose(market, symbol, from), b = lastClose(market, symbol, to)
   return a != null && b != null ? b / a - 1 : null
 }
 
@@ -68,12 +75,18 @@ export function buildReport(market: Market, result: Result, fund: Result, prompt
   const last = result.days.at(-1)?.day ?? 0
   const end = you.value
   const biggest = Object.entries(result.holdings)
-    .filter(([s]) => s !== market.indexFund)
+    .filter(([s]) => s !== market.indexFund && s !== market.goldFund)
     .map(([symbol, qty]) => ({ symbol, share: end > 0 ? (qty * (market.close[symbol][last] ?? 0)) / end : 0 }))
     .sort((a, b) => b.share - a.share)[0]
   if (biggest && biggest.share >= CONCENTRATED) notes.push({ kind: 'concentration', ...biggest, lesson: 'concentration' })
 
-  if (result.fills.some((f) => !f.sip && f.side === 'buy' && f.symbol !== market.indexFund)) notes.push({ kind: 'stockPicking', lesson: 'survivorship' })
+  const bought = (f: Result['fills'][number]) => !f.sip && f.side === 'buy'
+  if (result.fills.some((f) => bought(f) && f.symbol !== market.indexFund && f.symbol !== market.goldFund)) notes.push({ kind: 'stockPicking', lesson: 'survivorship' })
+
+  if (result.fills.some((f) => bought(f) && f.symbol === market.goldFund)) {
+    const first = result.days[0]?.day ?? 0
+    notes.push({ kind: 'gold', gold: change(market, market.goldFund, first, last), fund: change(market, market.indexFund, first, last), lesson: 'gold' })
+  }
 
   const instalments = result.fills.filter((f) => f.sip).length
   if (instalments > 1) notes.push({ kind: 'sip', instalments, lesson: 'sip' })
