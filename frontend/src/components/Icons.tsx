@@ -32,4 +32,8 @@ export const Play = (p: IconProps) => <Icon {...p}><path d="M7 4.5v15l12-7.5z" /
 export const Pause = (p: IconProps) => <Icon {...p}><path d="M8 5v14M16 5v14" /></Icon>
 /** A clock with an arrow turning back: the time machine. */
 export const Rewind = (p: IconProps) => <Icon {...p}><path d="M3 12a9 9 0 103-6.7M3 4v4h4" /><path d="M12 7.5V12l3 2" /></Icon>
+export const Sun = (p: IconProps) => <Icon {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></Icon>
+export const Moon = (p: IconProps) => <Icon {...p}><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /></Icon>
+export const Check = (p: IconProps) => <Icon {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>
+export const Cross = (p: IconProps) => <Icon {...p}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></Icon>
 export const Search = (p: IconProps) => <Icon {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></Icon>

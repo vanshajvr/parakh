@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useToday, type Signal, type Today as TodayData } from '../api/client'
 import { CallCard } from '../components/CallCard'
@@ -13,6 +13,7 @@ import { OpenCalls } from '../components/OpenCalls'
 import { Loading, LoadError } from '../components/States'
 import { Suggestions } from '../components/Suggestions'
 import { Term } from '../components/Term'
+import { ProgressBar, SplitBar } from '../components/Viz'
 import { useI18n } from '../i18n'
 import { closeness } from '../lib/calls'
 import { closeLabel, count, pct } from '../lib/format'
@@ -283,39 +284,62 @@ function FirstCalls() {
   )
 }
 
-/** The four numbers that say where Parakh stands, each linking to its detail. */
+/** The four numbers that say where Parakh stands, each with a small visual and a link to its detail. */
 export function KeyNumbers({ data }: { data: TodayData }) {
   const { m } = useI18n()
   const t = m.today.tiles
   const { live_days, live_published, live_scored, live, simulated } = data.scoreboard
   const calls = data.signals.filter((s) => s.lean !== 'no_call')
   const bullish = calls.filter((s) => s.lean === 'bullish').length
-  const tiles: { label: string; value: string; detail: string; to: string }[] = [
+  const bearish = calls.length - bullish
+  const none = data.signals.length - calls.length
+  const hasLive = live != null && live.n_calls > 0
+  const tiles: { label: string; value: string; detail: string; to: string; visual: ReactNode }[] = [
     {
-      label: t.liveRecord, value: live_days > 0 ? t.day(live_days) : t.starting,
-      detail: t.publishedScored(count(live_published), count(live_scored)), to: '/record',
+      label: t.liveRecord, value: live_days > 0 ? t.day(live_days) : t.starting, to: '/record',
+      detail: t.scoredOf(count(live_scored), count(live_published)),
+      visual: <ProgressBar value={live_published ? live_scored / live_published : 0} label={t.publishedScored(count(live_published), count(live_scored))} />,
     },
     {
-      label: t.rightSoFar, value: live && live.n_calls > 0 ? pct(live.hit_rate) : '—',
-      detail: live && live.n_calls > 0 ? t.acrossScored(count(live.n_calls)) : t.firstResults,
-      to: '/record',
+      label: t.rightSoFar, value: hasLive ? pct(live.hit_rate) : '—', to: '/record',
+      detail: hasLive ? t.liveScored(count(live.n_calls)) : t.firstResults,
+      visual: <MiniMeter value={hasLive ? live.hit_rate : null} />,
     },
-    { label: t.inTesting, value: simulated ? pct(simulated.hit_rate) : '—', detail: t.inTestingDetail, to: '/record' },
+    {
+      label: t.inTesting, value: simulated ? pct(simulated.hit_rate) : '—', to: '/record',
+      detail: t.testedYears,
+      visual: <MiniMeter value={simulated?.hit_rate ?? null} />,
+    },
     {
       label: t.todaysCalls, value: calls.length > 0 ? String(calls.length) : t.soon,
-      detail: calls.length > 0 ? t.split(bullish, calls.length - bullish, data.signals.length - calls.length) : t.publishedAfterClose,
+      detail: calls.length > 0 ? t.bullBearNone(bullish, bearish, none) : t.publishedAfterClose,
       to: calls.length > 0 ? '/' : '/learn#how',
+      visual: calls.length > 0 ? (
+        <SplitBar label={t.split(bullish, bearish, none)} parts={[{ n: bullish, className: 'bg-bull' }, { n: bearish, className: 'bg-bear-mark' }, { n: none, className: 'bg-chip' }]} />
+      ) : null,
     },
   ]
   return (
     <section aria-label={m.today.keyNumbersAria} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {tiles.map((tile) => (
-        <Link key={tile.label} to={tile.to} className="lift flex flex-col gap-1 rounded-2xl border border-line bg-surface px-4 py-3 no-underline">
+        <Link key={tile.label} to={tile.to} className="lift flex flex-col gap-1.5 rounded-2xl border border-line bg-surface px-4 py-3 no-underline">
           <span className="text-xs font-semibold tracking-wide text-muted uppercase">{tile.label}</span>
           <span className="font-serif text-[26px] leading-tight font-semibold text-ink tabular-nums"><CountUp value={tile.value} /></span>
+          {tile.visual}
           <span className="text-xs leading-snug text-muted">{tile.detail}</span>
         </Link>
       ))}
     </section>
+  )
+}
+
+/** A hit rate on a 40–60% track with the coin-flip mark, small enough for a tile. */
+function MiniMeter({ value }: { value: number | null }) {
+  const at = (v: number) => `${Math.min(100, Math.max(0, ((v - 0.4) / 0.2) * 100))}%`
+  return (
+    <span className="relative block h-2 rounded-full bg-chip" role="img" aria-label={value == null ? 'No result yet' : `${pct(value)}; a coin flip gets 50%, marked in the middle`}>
+      <span className="absolute -top-1 left-1/2 h-4 w-px bg-muted" />
+      {value != null && <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-surface" style={{ left: at(value) }} />}
+    </span>
   )
 }

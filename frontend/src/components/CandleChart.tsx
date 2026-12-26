@@ -7,6 +7,7 @@ import { useHistory } from '../api/client'
 import { candleReading, movingAverage, RANGE_DAYS, type Candle, type Marker } from '../lib/chart'
 import { useI18n } from '../i18n'
 import { price, shortDate, signedPct } from '../lib/format'
+import { onThemeChange } from '../lib/theme'
 import { DOWN, UP } from './ChartKey'
 
 const MA_DAYS = 20
@@ -86,12 +87,15 @@ export function CandleChart({ symbol, name, markers = [], height = 300, defaultR
     })
 
     // Follow the app's light/dark theme.
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const retheme = () => c.applyOptions(themeOptions())
-    media.addEventListener('change', retheme)
+    const retheme = () => {
+      c.applyOptions(themeOptions())
+      series.current.close?.applyOptions({ color: css('--ink-2') })
+      series.current.average?.applyOptions({ color: css('--link') })
+    }
+    const stop = onThemeChange(retheme)
     chart.current = c
     return () => {
-      media.removeEventListener('change', retheme)
+      stop()
       markerApi.current = null
       c.remove()
       chart.current = null
@@ -152,8 +156,8 @@ export function CandleChart({ symbol, name, markers = [], height = 300, defaultR
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label={m.chart.layersAria} className="flex flex-wrap gap-1.5">
           {chip(layers.candles, m.chart.candles, () => toggleLayer('candles'))}
-          {chip(layers.close, m.chart.closeLine, () => toggleLayer('close'), css('--ink-2'))}
-          {chip(layers.average, m.chart.average(MA_DAYS), () => toggleLayer('average'), css('--link'))}
+          {chip(layers.close, m.chart.closeLine, () => toggleLayer('close'), 'var(--ink-2)')}
+          {chip(layers.average, m.chart.average(MA_DAYS), () => toggleLayer('average'), 'var(--link)')}
           {markers.length > 0 && chip(layers.calls, m.chart.pastCalls, () => toggleLayer('calls'))}
         </div>
         <div role="group" aria-label={m.chart.rangeAria} className="flex gap-1 rounded-full bg-chip p-0.5">
@@ -186,10 +190,39 @@ export function CandleChart({ symbol, name, markers = [], height = 300, defaultR
         )}
       </div>
 
-      <p className="m-0 text-[13px] leading-relaxed text-ink-2" aria-live="polite">
-        <span className="font-medium text-ink">{hover ? shortDate(day.date, m.locale) : m.chart.latestDay}:</span> {candleReading(day, prev, format, m)}
-      </p>
+      <DayStrip day={day} prev={prev} label={hover ? shortDate(day.date, m.locale) : m.chart.latestDay} format={format} />
+      <p className="sr-only" aria-live="polite">{candleReading(day, prev, format, m)}</p>
     </div>
   )
 }
 
+
+/**
+ * One day drawn as a strip (D-051): the track runs from the day's low to its high, the coloured
+ * part from the open to the close, with a tick at the open. The sentence version stays for
+ * screen readers.
+ */
+function DayStrip({ day, prev, label, format }: { day: Candle; prev: number | null; label: string; format: (v: number) => string }) {
+  const { m } = useI18n()
+  const span = day.high - day.low || 1
+  const at = (v: number) => ((v - day.low) / span) * 100
+  const up = day.close >= day.open
+  const from = Math.min(at(day.open), at(day.close))
+  const to = Math.max(at(day.open), at(day.close))
+  return (
+    <div className="flex flex-col gap-1.5 text-xs tabular-nums" aria-hidden="true">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="font-medium text-ink">{label}</span>
+        {prev != null && <span className="font-semibold text-ink">{signedPct(day.close / prev - 1)}</span>}
+      </span>
+      <span className="flex items-center gap-2.5">
+        <span className="shrink-0 text-muted">{m.chart.low} {format(day.low).replace(/\.00$/, '')}</span>
+        <span className="relative h-2 min-w-12 flex-1 rounded-full bg-chip">
+          <span className="absolute top-0 h-full rounded-full" style={{ left: `${from}%`, width: `${Math.max(to - from, 1.5)}%`, background: up ? UP : DOWN }} />
+          <span className="absolute -top-1 h-4 w-0.5 rounded bg-ink-2" style={{ left: `calc(${at(day.open)}% - 1px)` }} />
+        </span>
+        <span className="shrink-0 text-muted">{m.chart.high} {format(day.high).replace(/\.00$/, '')}</span>
+      </span>
+    </div>
+  )
+}

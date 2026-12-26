@@ -36,8 +36,7 @@ describe('Today', () => {
     expect(within(titan).getByText('Day 4 of 5')).toBeInTheDocument()
     expect(within(titan).getByText('behind the index by 2.1%')).toBeInTheDocument()
     // No verdict before the call is scored, even when it's going its way (bearish and lagging here).
-    expect(within(titan).getByText('Not a result yet')).toBeInTheDocument()
-    expect(within(section).getByText(/Nothing here is a result yet/)).toBeInTheDocument()
+    expect(within(section).getByText(/None of these is a result yet/)).toBeInTheDocument()
   })
 
   it("leaves today's own calls out of the in-progress list", () => {
@@ -53,7 +52,8 @@ describe('Today', () => {
     expect(screen.getByRole('button', { name: 'Candles', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '20-day average', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Close line', pressed: false })).toBeInTheDocument()
-    expect(screen.getByText(/^Latest day:/).parentElement).toHaveTextContent('so the candle is')
+    expect(screen.getByText('Latest day')).toBeInTheDocument()
+    expect(screen.getByText(/so the candle is/)).toBeInTheDocument()
   })
 
   it('lists the top movers across the NIFTY 50, with an honest note on what happens next', async () => {
@@ -63,7 +63,7 @@ describe('Today', () => {
     expect(rows).toHaveLength(5)
     expect(rows[0]).toHaveTextContent('JSWSTEEL')
     expect(within(gainers).getAllByText('No calls').length).toBeGreaterThan(0)
-    expect(screen.getByText(/went on to lag the NIFTY 50 the next week 53% of the time/)).toBeInTheDocument()
+    expect(screen.getByText('of weeks, the top 5 gainers lagged the NIFTY 50 the week after').previousSibling).toHaveTextContent('53%')
     expect(screen.getByRole('link', { name: 'See all in the screener →' })).toHaveAttribute('href', '/stocks?view=gainers&tf=1D')
   })
 
@@ -99,7 +99,8 @@ describe('Today', () => {
     renderToday()
     const strip = screen.getByRole('region', { name: 'Key numbers' })
     expect(within(strip).getByText('Day 1')).toBeInTheDocument()
-    expect(within(strip).getByText("Today's calls").parentElement).toHaveTextContent('2 bullish · 3 bearish · 15 no call')
+    expect(within(strip).getByText("Today's calls").parentElement).toHaveTextContent('2 bullish · 3 bearish · 15 none')
+    expect(within(strip).getByRole('img', { name: '2 bullish · 3 bearish · 15 no call' })).toBeInTheDocument()
   })
 
   it('expands a card on tap', async () => {

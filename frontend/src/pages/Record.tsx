@@ -2,10 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { apiUrl, useLedger, useStocks, useToday, useTrackRecord, type LedgerRow, type TrackRecord } from '../api/client'
 import { Disclosure } from '../components/Disclosure'
-import { Download } from '../components/Icons'
+import { Check, Cross, Download } from '../components/Icons'
+import { LeanPill } from '../components/LeanPill'
 import { RecentTesting } from '../components/Market'
 import { CalibrationChart, DotStrip, YearBars } from '../components/RecordCharts'
 import { CountUp } from '../components/CountUp'
+import { HitMeter, HitScale } from '../components/Viz'
 import { Card, Loading, LoadError } from '../components/States'
 import { count, pct, shortDate, signedPct } from '../lib/format'
 import { chosenSummary, confidenceVerdict, edgeSpread, ROUND_TRIP_COST, worstYear, yearsBelowCoinFlip, type SimulatedMetrics } from '../lib/metrics'
@@ -26,9 +28,7 @@ export function RecordView({ data }: { data: TrackRecord }) {
     <div className="stagger flex flex-col gap-4 lg:gap-6">
       <section className="flex max-w-2xl flex-col gap-1.5 px-1">
         <h1 className="m-0 font-serif text-[30px] leading-tight font-semibold tracking-[-0.015em] lg:text-[40px]">Track record</h1>
-        <p className="m-0 text-sm leading-relaxed text-muted lg:text-base">
-          Two records, never mixed: the real calls we've published, and how the same method did when tested on years of data it never trained on.
-        </p>
+        <p className="m-0 text-sm leading-relaxed text-muted lg:text-base">Real calls and past testing, never mixed.</p>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -73,6 +73,12 @@ function LiveCard({ data }: { data: TrackRecord }) {
         <Tile value={count(live_scored)} label="scored" />
         <Tile value={live && live.n_calls > 0 ? pct(live.hit_rate) : '—'} label="right so far" />
       </div>
+      {live && live.n_calls > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <HitMeter label="Live calls, with the likely range" value={live.hit_rate} detail={`${count(live.n_calls)} calls`} {...likely(live.hit_rate, live.n_calls)} />
+          <HitScale coinFlip="Coin flip 50%" />
+        </div>
+      )}
       <Disclosure buttonClassName="min-h-11" summary={<span className="text-sm font-medium text-link">How the live record works</span>}>
         <div className="flex flex-col gap-3 pt-1">
       <p className="m-0 text-sm leading-relaxed text-ink-2">
@@ -108,14 +114,14 @@ function TestingCard({ sim }: { sim: SimulatedMetrics }) {
         <span className="font-serif text-[44px] leading-none font-semibold tracking-[-0.02em] lg:text-[52px]"><CountUp value={pct(s.hit_rate)} /></span>
         <span className="text-sm text-ink-2">of {count(s.n_calls)} calls were right</span>
       </div>
-      <p className="m-0 text-[13px] leading-relaxed text-muted">
-        Neighbouring calls on a stock share most of their 5 days, so there are fewer independent results than calls. The 20 stocks
-        are today's NIFTY 50 members, so companies that left the index since aren't in the test.
-      </p>
+      <DotStrip hitRate={s.hit_rate ?? 0.5} baseRate={s.base_rate_beat_index} />
       <Disclosure buttonClassName="min-h-11"
-        summary={<span className="text-sm font-medium text-link">Compare with a coin flip</span>}>
+        summary={<span className="text-sm font-medium text-link">Caveats</span>}>
         <div className="flex flex-col gap-3 pt-1">
-          <DotStrip hitRate={s.hit_rate ?? 0.5} baseRate={s.base_rate_beat_index} />
+          <p className="m-0 text-[13px] leading-relaxed text-muted">
+            Neighbouring calls on a stock share most of their 5 days, so there are fewer independent results than calls. The 20 stocks
+            are today's NIFTY 50 members, so companies that left the index since aren't in the test.
+          </p>
           {bands.length > 1 && <div className="flex flex-col gap-2 border-t border-line pt-3">
             <span className="text-[13px] font-semibold">Do more confident calls do better?</span>
             {bands.map(([band, b]) => (
@@ -138,57 +144,74 @@ function SimulatedDetails({ sim }: { sim: SimulatedMetrics }) {
   const below = yearsBelowCoinFlip(sim.yearly)
   const spread = edgeSpread(s)
   const worthIt = spread != null && spread > ROUND_TRIP_COST
-  const section = (title: string, summary: string, body: ReactNode) => (
-    <Card className="min-w-0 self-start overflow-hidden">
-      <Disclosure buttonClassName="min-h-14 px-4 py-3.5 lg:px-5"
-        summary={
-          <span className="flex flex-col gap-0.5">
-            <span className="text-base font-semibold text-ink">{title}</span>
-            <span className="text-[13px] text-muted">{summary}</span>
-          </span>
-        }>
-        <div className="flex flex-col gap-3 px-4 pb-4 lg:px-5 lg:pb-5">{body}</div>
-      </Disclosure>
+  // Charts lead; a one-line caption says what to see in each (D-051).
+  const section = (title: string, caption: string, chart: ReactNode) => (
+    <Card className="flex min-w-0 flex-col gap-3 p-4 lg:p-5">
+      <h2 className="m-0 text-base font-semibold">{title}</h2>
+      {chart}
+      <p className="m-0 text-[13px] leading-relaxed text-muted">{caption}</p>
     </Card>
   )
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-      {section('Year by year', worst ? `Worst year: ${worst.year}, at ${pct(worst.hit_rate)}` : 'Hit rate per year', (
-        <>
-          <YearBars rows={sim.yearly} />
-          {worst && (
-            <p className="m-0 text-sm leading-relaxed text-ink-2">
-              <strong className="font-semibold">Worst year: {worst.year}</strong>, right {pct(worst.hit_rate)} of the time.{' '}
-              {below} of {sim.yearly.length} years were worse than a coin flip.
-            </p>
-          )}
-        </>
-      ))}
-      {section('When we say 52%, is it 52%?', `Mostly, yes: off by ${(s.ece * 100).toFixed(1)} points on average`, (
-        <>
-          <CalibrationChart rows={sim.calibration} />
-          <p className="m-0 text-[13px] leading-relaxed text-muted">
-            Across: the chance we gave. Up: how often it actually happened. Dots near the dashed line mean our numbers can be
-            taken at face value. Bigger dots hold more calls.
-          </p>
-        </>
-      ))}
-      {section('Is the edge worth trading on?', worthIt ? 'Only just: it is slightly larger than trading costs.' : "No. It's smaller than trading costs.", (
-        <>
-          <p className="m-0 text-sm leading-relaxed text-ink-2">
-            Over 5 days, stocks with a bullish lean did {signedPct(s.avg_excess_after_bullish)} against the index on average, and
-            bearish-lean stocks {signedPct(s.avg_excess_after_bearish)}. That {spread != null ? `${(spread * 100).toFixed(2)}-point` : ''} gap
-            is {worthIt ? 'only slightly larger' : 'smaller'} than typical trading costs of about {pct(ROUND_TRIP_COST, 2)}.
-          </p>
-          <p className="m-0 text-sm leading-relaxed text-ink-2">Use Parakh to question a tip before you act on it, not as a reason to trade on its own.</p>
-        </>
-      ))}
+    <div className="grid gap-4 lg:grid-cols-3 lg:items-start lg:gap-6">
+      {section('Year by year',
+        worst ? `${below} of ${sim.yearly.length} years were below a coin flip. Worst: ${worst.year}, at ${pct(worst.hit_rate)}.` : 'Hit rate per year, against 50%.',
+        <YearBars rows={sim.yearly} />)}
+      {section('When we say 52%, is it 52%?',
+        `Dots near the dashed line mean the chances can be taken at face value. Off by ${(s.ece * 100).toFixed(1)} points on average.`,
+        <CalibrationChart rows={sim.calibration} />)}
+      {section('Is the edge worth trading on?',
+        worthIt ? 'Only just: the gap is slightly larger than typical trading costs.' : "No: the gap is smaller than typical trading costs. Use Parakh to question a tip, not as a reason to trade.",
+        <EdgeVsCost bullish={s.avg_excess_after_bullish} bearish={s.avg_excess_after_bearish} spread={spread} />)}
     </div>
   )
 }
 
+/** The gap between bullish and bearish calls next to what a round trip costs, as bars on one scale. */
+function EdgeVsCost({ bullish, bearish, spread }: { bullish: number | null; bearish: number | null; spread: number | null }) {
+  const rows = [
+    { label: 'After bullish calls', value: bullish, note: 'vs the index, 5 days' },
+    { label: 'After bearish calls', value: bearish, note: 'vs the index, 5 days' },
+    { label: 'Gap between them', value: spread, note: 'the edge', strong: true },
+    { label: 'Trading costs', value: ROUND_TRIP_COST, note: 'buy and sell', cost: true },
+  ]
+  const max = Math.max(ROUND_TRIP_COST, ...rows.map((r) => Math.abs(r.value ?? 0)))
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {rows.map((r) => (
+        <li key={r.label} className="flex flex-col gap-1">
+          <span className="flex items-baseline justify-between gap-2 text-[13px]">
+            <span className={r.strong || r.cost ? 'font-semibold text-ink' : 'text-ink-2'}>{r.label}</span>
+            <span className="tabular-nums"><strong className="font-semibold text-ink">{signedPct(r.value)}</strong> <span className="text-xs text-muted">{r.note}</span></span>
+          </span>
+          <span className="block h-2 rounded-full bg-chip" aria-hidden="true">
+            <span className={`grow-x block h-full rounded-full ${r.cost ? 'bg-ink' : r.strong ? 'bg-ink-2' : 'bg-line-2'}`}
+              style={{ width: `${(Math.abs(r.value ?? 0) / max) * 100}%` }} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The range a hit rate over n calls probably sits in (normal approximation, 95%). */
+function likely(rate: number | null, n: number) {
+  if (rate == null || n === 0) return {}
+  const half = 1.96 * Math.sqrt((rate * (1 - rate)) / n)
+  return { low: rate - half, high: rate + half }
+}
+
 const PAGE = 25
+
+/** Right, wrong or still running, as an icon with its word. */
+function ResultChip({ row }: { row: LedgerRow }) {
+  const text = result(row)
+  if (text === 'Right') return <span className="inline-flex items-center gap-1 font-semibold text-ink"><Check size={15} strokeWidth={2.6} />Right</span>
+  if (text === 'Wrong') return <span className="inline-flex items-center gap-1 font-medium text-muted"><Cross size={14} strokeWidth={2.4} />Wrong</span>
+  if (text === 'Pending') return <span className="rounded-full border border-dashed border-line-2 px-2 py-0.5 text-xs font-medium text-ink-2">Pending</span>
+  return <span className="text-muted">{text}</span>
+}
 
 function result(r: LedgerRow): string {
   if (r.lean === 'no_call') return r.beat_index == null ? '—' : 'No call'
@@ -257,13 +280,13 @@ function Ledger() {
                     <td className="border-b border-chip px-2.5 py-2.5 font-semibold">
                       <Link to={`/stocks/${r.symbol}`} className="text-ink no-underline">{r.symbol}</Link>
                     </td>
-                    <td className="border-b border-chip px-2.5 py-2.5">{r.lean === 'no_call' ? 'No call' : r.lean === 'bullish' ? 'Bullish' : 'Bearish'}</td>
+                    <td className="border-b border-chip px-2.5 py-2">{r.lean === 'no_call' ? <span className="text-muted">No call</span> : <LeanPill lean={r.lean} />}</td>
                     <td className="border-b border-chip px-2.5 py-2.5 text-ink-2">{r.lean === 'no_call' ? '—' : r.confidence.replace(' edge', '')}</td>
                     <td className="border-b border-chip px-2.5 py-2.5 whitespace-nowrap text-ink-2">
                       {r.lean === 'no_call' ? '—' : r.lean === 'bearish' ? `${pct(1 - r.p_outperform)} lags` : `${pct(r.p_outperform)} beats`}
                     </td>
                     <td className="border-b border-chip px-2.5 py-2.5 text-ink-2">{signedPct(r.excess_return)}</td>
-                    <td className="border-b border-chip px-2.5 py-2.5 font-medium">{result(r)}</td>
+                    <td className="border-b border-chip px-2.5 py-2"><ResultChip row={r} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -271,8 +294,8 @@ function Ledger() {
           </div>
           <div className="flex items-center justify-between gap-3 text-[13px] text-muted">
             <span>
-              Showing {offset + 1}–{Math.min(offset + PAGE, data.total)} of {count(data.total)}. "No call" rows are included so nothing is hidden.
-              Edge is shown as published: calls before 24 Oct 2026 were split into Slight and Stronger, a split dropped because Stronger did worse (D-032).
+              {offset + 1}–{Math.min(offset + PAGE, data.total)} of {count(data.total)} · "No call" rows included ·{' '}
+              <span title="Calls before 24 Oct 2026 were split into Slight and Stronger, a split dropped because Stronger did worse (D-032).">Edge as published</span>
             </span>
             <span className="flex gap-2">
               <button type="button" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}

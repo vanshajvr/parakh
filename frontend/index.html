@@ -6,8 +6,16 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Parakh: practise investing on real past markets with fake money, and follow stock signals that show their track record. For beginner Indian investors, in English and Hindi." />
-    <meta name="theme-color" content="#F5F6F7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3EDE3" />
+    <script>
+      // Pick the theme before the first paint, so a dark-mode reader never sees a flash of beige.
+      try {
+        var t = localStorage.getItem('parakh.theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+        document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#14120F' : '#F3EDE3'
+      } catch (e) {}
+    </script>
     <title>Parakh: practise investing, honestly</title>
   </head>
   <body>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { gapText, statusText, type OpenCall } from '../lib/calls'
+import { gapText, type OpenCall } from '../lib/calls'
 import { useI18n } from '../i18n'
 import { dayLabel, signedPct } from '../lib/format'
 import { LeanPill } from './LeanPill'
@@ -16,7 +16,7 @@ export function OpenCalls({ calls }: { calls: OpenCall[] }) {
     <section aria-labelledby="open-calls" className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5 px-1">
         <h2 id="open-calls" className="m-0 text-lg font-semibold">{m.openCalls.title}</h2>
-        <p className="m-0 text-[13px] leading-relaxed text-muted">{m.openCalls.intro}</p>
+        <p className="m-0 text-[13px] leading-relaxed text-muted">{m.openCalls.introShort}</p>
       </div>
       <ul className="m-0 grid list-none gap-3 p-0 lg:grid-cols-2 lg:gap-4">
         {calls.map((c) => <OpenCallCard key={c.id} call={c} />)}
@@ -48,24 +48,19 @@ function OpenCallCard({ call }: { call: OpenCall }) {
         <p className="m-0 text-sm text-ink-2">{m.openCalls.notStarted}</p>
       ) : (
         <div className="flex items-end justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1 text-sm">
-            <span className="text-ink-2">
-              {call.symbol} {signedPct(call.stock_return, 1)} · NIFTY 50 {signedPct(call.index_return, 1)}
-            </span>
-            <span className="font-medium text-ink">{gapText(call.excess_return, m)}</span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[22px] leading-tight font-semibold text-ink tabular-nums">{signedPct(call.excess_return, 1)}</span>
+            <span className="text-xs text-muted">{gapText(call.excess_return, m)}</span>
           </div>
           <GapChart call={call} />
         </div>
       )}
 
-      <span className="self-start rounded-full border border-dashed border-line-2 px-2.5 py-1 text-xs font-medium text-ink-2">
-        {statusText(call, m)}
-      </span>
     </li>
   )
 }
 
-function DayTracker({ done, total }: { done: number; total: number }) {
+export function DayTracker({ done, total }: { done: number; total: number }) {
   const { m } = useI18n()
   return (
     <div className="flex gap-1" role="img" aria-label={m.openCalls.trackerAria(done, total)}>
@@ -79,7 +74,7 @@ function DayTracker({ done, total }: { done: number; total: number }) {
 }
 
 /** The gap to the index after each session, on a fixed 5-day axis so it visibly fills in. */
-function GapChart({ call }: { call: OpenCall }) {
+export function GapChart({ call }: { call: OpenCall }) {
   const { m } = useI18n()
   const w = 96, h = 40, pad = 4
   const values = [0, ...call.path.map((p) => p.excess_return)]

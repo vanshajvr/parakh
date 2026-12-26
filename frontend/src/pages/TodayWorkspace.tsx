@@ -11,7 +11,10 @@ import { Suggestions } from '../components/Suggestions'
 import { Term } from '../components/Term'
 import { useI18n } from '../i18n'
 import { NEWS_ENABLED } from '../lib/features'
-import { closeness, drivers, gapText, receiptLong, receiptShort, statusText, type OpenCall } from '../lib/calls'
+import { DayTracker, GapChart } from '../components/OpenCalls'
+import { Receipt } from '../components/Receipt'
+import { GapBar } from '../components/Viz'
+import { closeness, drivers, gapText, receiptShort, type OpenCall } from '../lib/calls'
 import { closeLabel, price, signedPct } from '../lib/format'
 import { HowToRead, KeyNumbers, LiveRecord } from './Today'
 
@@ -51,8 +54,7 @@ export function TodayWorkspace({ data }: { data: TodayData }) {
             </ul>
             {noCall.length > 0 && (
               <>
-                <ListHeading>{m.noCall.title(noCall.length)}</ListHeading>
-                <p className="m-0 px-3 pb-2 text-xs leading-relaxed text-muted">{m.noCall.intro} <Term id="reversal" /></p>
+                <ListHeading>{m.noCall.title(noCall.length)} · <Term id="reversal" /></ListHeading>
                 <ul className="m-0 flex list-none flex-col p-0">
                   {noCall.map((s) => <StockRow key={s.ticker} signal={s} active={s.ticker === selected?.ticker} onSelect={select} />)}
                 </ul>
@@ -131,29 +133,43 @@ function Detail({ signal, running }: { signal: Signal; running?: OpenCall }) {
           </span>
         </div>
         <CandleChart symbol={signal.symbol} name={signal.name} height={380} />
-        <div className="flex flex-col gap-2 rounded-xl bg-page px-4 py-3 text-sm leading-relaxed text-ink-2">
-          {signal.lean === 'no_call' ? (
-            signal.no_call ? (
+        {signal.lean === 'no_call' ? (
+          <div className="rounded-xl bg-page px-4 py-3 text-sm leading-relaxed text-ink-2">
+            {signal.no_call ? (
               <span>
                 <strong className="font-semibold text-ink">{m.lean.no_call}:</strong> {m.noCall.move(signal.no_call.move)} ·{' '}
                 {signal.no_call.calls_from == null ? m.noCall.noneThisSide : m.noCall.callsFrom(signal.no_call.calls_from)}
               </span>
-            ) : (
-              <span>{m.noCall.generic}</span>
-            )
-          ) : (
-            <>
-              {why.length > 0 && <span><strong className="font-semibold text-ink">{m.call.biggestFactors}:</strong> {why.join(' · ')}</span>}
-              <span className="text-[13px]">{receiptLong(signal, m)}</span>
-            </>
-          )}
-          {running && running.excess_return != null && (
-            <span className="text-[13px]">
-              <strong className="font-semibold text-ink">{m.openCalls.title}:</strong>{' '}
-              {m.openCalls.dayOf(running.sessions_done, running.horizon)} · {gapText(running.excess_return, m)} · {statusText(running, m)}
-            </span>
-          )}
-        </div>
+            ) : m.noCall.generic}
+          </div>
+        ) : (
+          <div className="grid gap-4 rounded-xl bg-page p-4 md:grid-cols-2 md:gap-6">
+            <div className="flex flex-col gap-3">
+              {why.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold tracking-wide text-muted uppercase">{m.call.biggestFactors}</span>
+                  <span className="text-sm leading-snug text-ink">{why.join(' · ')}</span>
+                </div>
+              )}
+              {running && running.excess_return != null && (
+                <div className="flex flex-col gap-2">
+                  <span className="flex items-baseline justify-between text-xs font-semibold tracking-wide text-muted uppercase">
+                    {m.openCalls.title}<span className="font-medium normal-case">{m.openCalls.dayOf(running.sessions_done, running.horizon)}</span>
+                  </span>
+                  <DayTracker done={running.sessions_done} total={running.horizon} />
+                  <span className="flex items-end justify-between gap-3">
+                    <span className="flex flex-col">
+                      <span className="text-xl font-semibold text-ink tabular-nums">{signedPct(running.excess_return, 1)}</span>
+                      <span className="text-xs text-muted">{gapText(running.excess_return, m)}</span>
+                    </span>
+                    <GapChart call={running} />
+                  </span>
+                </div>
+              )}
+            </div>
+            <Receipt signal={signal} />
+          </div>
+        )}
         <Link to={`/stocks/${signal.symbol}`} className="self-start text-sm font-medium no-underline">{m.call.open(signal.symbol)}</Link>
       </Card>
       {NEWS_ENABLED && <StockNews symbol={signal.symbol} />}
@@ -161,15 +177,16 @@ function Detail({ signal, running }: { signal: Signal; running?: OpenCall }) {
   )
 }
 
-/** Calls still inside their 5 trading days, as one row each. */
+/** Calls still inside their 5 trading days, as one row each, with the gap to the index as a bar. */
 function OpenCallsTable({ calls, onSelect }: { calls: OpenCall[]; onSelect: (symbol: string) => void }) {
   const { m } = useI18n()
   if (calls.length === 0) return null
+  const extent = Math.max(0.01, ...calls.map((c) => Math.abs(c.excess_return ?? 0)))
   return (
     <Card className="flex flex-col gap-2 p-5">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-base font-semibold">{m.openCalls.title}</h2>
-        <p className="m-0 text-[13px] leading-relaxed text-muted">{m.openCalls.intro}</p>
+        <p className="m-0 text-[13px] leading-relaxed text-muted">{m.openCalls.introShort}</p>
       </div>
       <table className="w-full border-collapse text-[13px]">
         <tbody>
@@ -184,8 +201,10 @@ function OpenCallsTable({ calls, onSelect }: { calls: OpenCall[]; onSelect: (sym
                   {Array.from({ length: c.horizon }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < c.sessions_done ? 'bg-ink-2' : 'bg-chip'}`} />)}
                 </span>
               </td>
-              <td className="py-2 pr-2 text-ink-2">{c.excess_return == null ? m.openCalls.notStarted : gapText(c.excess_return, m)}</td>
-              <td className="py-2 pr-1 text-right text-muted">{statusText(c, m)}</td>
+              <td className="py-2 pr-2">
+                {c.excess_return == null ? <span className="text-muted">{m.openCalls.startsNext}</span> : <GapBar value={c.excess_return} extent={extent} label={gapText(c.excess_return, m)} width="w-full min-w-24" />}
+              </td>
+              <td className="w-16 py-2 pr-1 text-right font-medium text-ink tabular-nums">{c.excess_return == null ? '' : signedPct(c.excess_return, 1)}</td>
             </tr>
           ))}
         </tbody>

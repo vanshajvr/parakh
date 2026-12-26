@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import type { Signal } from '../api/client'
-import { chance, drivers, headline, looksLikeReversal, receiptLong, receiptShort, stockRange } from '../lib/calls'
+import { chance, drivers, headline, looksLikeReversal, receiptShort, stockRange } from '../lib/calls'
 import { useI18n } from '../i18n'
 import { pct, price, signedPct } from '../lib/format'
 import { Disclosure } from './Disclosure'
 import { Warning } from './Icons'
 import { LeanPill } from './LeanPill'
+import { Receipt } from './Receipt'
 
 /**
  * One call. Collapsed, it shows the stock, the lean, the edge and its receipt; any per-stock
@@ -70,7 +71,7 @@ export function CallCard({ signal }: { signal: Signal }) {
               </Link>
             )}
           </div>
-          <p className="m-0 text-[13px] leading-snug text-ink-2">{receiptLong(signal, m)}</p>
+          <Receipt signal={signal} />
           <Link to={`/stocks/${signal.symbol}`} className="self-start text-sm font-medium no-underline">
             {m.call.open(signal.symbol)}
           </Link>

@@ -17,6 +17,7 @@ export const en = {
     offline: "You're offline. Showing the last calls Parakh saved on this device.",
     disclaimer: 'Parakh is an educational project. It is not investment advice and is not registered with SEBI.',
     language: 'Language',
+    theme: { toLight: 'Switch to light mode', toDark: 'Switch to dark mode' },
     englishOnly: '',
     glossary: 'Glossary of terms',
   },
@@ -66,6 +67,10 @@ export const en = {
       soon: 'Soon',
       split: (bullish: number, bearish: number, none: number) => `${bullish} bullish · ${bearish} bearish · ${none} no call`,
       publishedAfterClose: 'Published after each close, before the next open',
+      scoredOf: (scored: string, published: string) => `${scored} of ${published} scored`,
+      liveScored: (n: string) => `${n} scored live calls`,
+      testedYears: '2019–26 testing',
+      bullBearNone: (bullish: number, bearish: number, none: number) => `${bullish} bullish · ${bearish} bearish · ${none} none`,
     },
     howToRead: {
       title: 'How to read a call',
@@ -131,6 +136,7 @@ export const en = {
     pickPeriod: 'Pick a period',
     adjusted: 'Prices are adjusted for later splits, bonuses and dividends, so a share may look cheaper than it did on screens at the time. Gains and losses in rupees, dividends included, work out nearly the same; only whole-share rounding and leftover cash differ.',
     adjustedTag: 'Adjusted prices',
+    aboutPrices: 'About these prices',
     survivors: "The stocks here are today's NIFTY 50, so companies that have dropped out of the index since are missing. That makes picking stocks look easier than it really was.",
     startingMoney: 'Starting money',
     monthlyAmount: 'Monthly SIP',
@@ -350,6 +356,14 @@ export const en = {
     receiptHoldout: (rate: string, n: string, years: string) => `On ${years} alone, kept unseen until the final test: ${rate} across ${n} calls.`,
     receiptStock: (name: string, rate: string, n: string, range: string | null) =>
       `On ${name} specifically: ${rate} over ${n} calls${range ? ` (${range})` : ''}.`,
+    meter: {
+      title: 'How calls like this did',
+      all: (years: string | null) => `Testing${years ? `, ${years}` : ''}`,
+      holdout: (years: string) => `Unseen ${years}`,
+      stock: (symbol: string) => `On ${symbol}`,
+      coinFlip: 'Coin flip 50%',
+      calls: (n: string) => `${n} calls`,
+    },
     caveatClear: 'Even allowing for chance, that is below 50%, so weigh this call with it in mind.',
     caveatMaybe: 'That range includes 50%, so the gap may be chance rather than a real weakness on this stock.',
     /** Factor sentences come from the API in English; only other languages rebuild them. */
@@ -365,6 +379,7 @@ export const en = {
     notStarted: "The first session after the call hasn't closed yet.",
     ahead: (size: string) => `ahead of the index by ${size}`,
     behind: (size: string) => `behind the index by ${size}`,
+    introShort: 'Earlier calls inside their 5 trading days. None of these is a result yet.',
     startsNext: 'Starts next session',
     notYet: 'Not a result yet',
     gapAria: (summary: string) => `Gap to the NIFTY 50 after each day: ${summary}`,
@@ -441,6 +456,10 @@ export const en = {
       `Across ${weeks} weeks since ${since}, the 5 biggest weekly gainers among Parakh's 20 stocks went on to lag the NIFTY 50 the next week ${rate} of the time.`,
     nextLosers: (weeks: string, since: number, rate: string) =>
       `Across ${weeks} weeks since ${since}, the 5 biggest weekly losers among Parakh's 20 stocks went on to beat the NIFTY 50 the next week ${rate} of the time.`,
+    nextGainersShort: 'of weeks, the top 5 gainers lagged the NIFTY 50 the week after',
+    nextLosersShort: 'of weeks, the top 5 losers beat the NIFTY 50 the week after',
+    nextSince: (weeks: string, since: number) => `${weeks} weeks since ${since}`,
+    nextCaveatShort: 'Not a reason to trade on its own.',
     nextCaveat: 'A big move is not a reason on its own to buy, or to expect a bounce.',
     views: {
       gainers: { label: 'Gainers', note: 'Biggest rises over the period.' },

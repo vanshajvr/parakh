@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useI18n, type Lang, type Messages } from '../i18n'
 import { useInstallPrompt, useOnline } from '../lib/pwa'
-import { Book, Calendar, Chart, Download, ReceiptIcon, Rewind } from './Icons'
+import { setTheme, useTheme } from '../lib/theme'
+import { Book, Calendar, Chart, Download, Moon, ReceiptIcon, Rewind, Sun } from './Icons'
 import { Logo } from './Logo'
 
 const nav = (m: Messages) => [
@@ -33,7 +34,7 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">
         {m.layout.skip}
       </a>
-      <header className="sticky top-0 z-10 border-b border-line bg-surface">
+      <header className="sticky top-0 z-10 border-b border-line bg-page/85 backdrop-blur-md">
         <div className="mx-auto flex min-h-14 max-w-[1600px] items-center gap-8 px-5 lg:min-h-16 lg:px-10">
           <NavLink to="/" aria-label={m.layout.home} className="no-underline">
             <Logo />
@@ -55,14 +56,18 @@ export function Layout() {
               </NavLink>
             ))}
           </nav>
-          <LanguageToggle />
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
           {install && (
             <button
               type="button"
               onClick={install}
+              aria-label={m.layout.install}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-2 bg-surface px-3 text-[13px] font-medium text-ink lg:h-10 lg:border-brand lg:bg-brand lg:px-4 lg:text-sm lg:text-on-brand"
             >
-              <Download size={15} /> {m.layout.install}
+              <Download size={15} /> <span className="hidden sm:inline">{m.layout.install}</span>
             </button>
           )}
         </div>
@@ -84,7 +89,7 @@ export function Layout() {
         </p>
       </main>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-surface px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-page/90 backdrop-blur-md px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
         {NAV.map(({ to, label, short, Icon }) => (
           <NavLink
             key={to}
@@ -113,7 +118,7 @@ const LANGS: { value: Lang; label: string; name: string }[] = [
 function LanguageToggle() {
   const { lang, m, setLang } = useI18n()
   return (
-    <div role="group" aria-label={m.layout.language} className="ml-auto flex gap-0.5 rounded-full bg-chip p-0.5">
+    <div role="group" aria-label={m.layout.language} className="flex gap-0.5 rounded-full bg-chip p-0.5">
       {LANGS.map((l) => (
         <button key={l.value} type="button" lang={l.value} aria-pressed={lang === l.value} aria-label={l.name} onClick={() => setLang(l.value)}
           className={`h-8 min-w-10 cursor-pointer rounded-full px-2.5 text-[13px] ${lang === l.value ? 'bg-surface font-semibold text-ink shadow-sm' : 'font-medium text-muted'}`}>
@@ -121,5 +126,19 @@ function LanguageToggle() {
         </button>
       ))}
     </div>
+  )
+}
+
+/** Light or dark, remembered on this device; until the reader picks, it follows the device. */
+function ThemeToggle() {
+  const { m } = useI18n()
+  const theme = useTheme()
+  const next = theme === 'dark' ? 'light' : 'dark'
+  return (
+    <button type="button" onClick={() => setTheme(next)} aria-label={next === 'light' ? m.layout.theme.toLight : m.layout.theme.toDark}
+      title={next === 'light' ? m.layout.theme.toLight : m.layout.theme.toDark}
+      className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-chip text-ink-2 hover:text-ink">
+      {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+    </button>
   )
 }
