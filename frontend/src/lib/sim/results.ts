@@ -82,7 +82,20 @@ export type Position = { symbol: string; qty: number; value: number; cost: numbe
 /** What you hold at a day's close, with what it cost (charges included) and the gain since. */
 export function positions(market: Market, result: Result, day: number): Position[] {
   const cost: Record<string, number> = {}, qty: Record<string, number> = {}
-  for (const f of result.fills) {
+  // A demerger credit comes before that morning's fills, as in the engine.
+  type Step = { day: number; credit?: Result['credits'][number]; fill?: Result['fills'][number] }
+  const steps: Step[] = [...(result.credits ?? []).map((credit) => ({ day: credit.day, credit })), ...result.fills.map((fill) => ({ day: fill.day, fill }))]
+  steps.sort((x, y) => x.day - y.day || (x.credit ? -1 : 0) - (y.credit ? -1 : 0))
+  for (const { credit: c, fill: f } of steps) {
+    if (c) {
+      // Part of what the parent cost now belongs to the new shares, so neither looks like a sudden loss or a free gain.
+      const moved = (cost[c.parent] ?? 0) * c.costShare
+      cost[c.parent] -= moved
+      cost[c.child] = (cost[c.child] ?? 0) + moved
+      qty[c.child] = (qty[c.child] ?? 0) + c.qty
+      continue
+    }
+    if (!f) continue
     if (f.side === 'buy') {
       cost[f.symbol] = (cost[f.symbol] ?? 0) + f.value + f.charges.total
       qty[f.symbol] = (qty[f.symbol] ?? 0) + f.qty

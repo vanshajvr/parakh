@@ -1,5 +1,6 @@
 """Project-wide settings for the ML pipeline."""
 
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,7 +94,34 @@ MARKET_TICKERS = list(MARKET)
 INDEX_FUND = "NIFTYBEES.NS"
 # A gold ETF, so a game can compare gold with the market (decision D-049). Not a NIFTY 50 member.
 GOLD_FUND = "GOLDBEES.NS"
-EXTRA_TICKERS = [t for t in MARKET_TICKERS if t not in STOCKS] + [INDEX_FUND, GOLD_FUND]
+
+
+@dataclass(frozen=True)
+class Demerger:
+    """A company split in two: each parent share held at the record date also gets `ratio` child shares."""
+
+    parent: str
+    child: str
+    child_name: str
+    child_sector: str
+    record_date: str
+    ratio: float
+    # Share of the parent's value that moved to the child, from the exchange's price discovery on the
+    # record date. Values the child until it lists, and splits a holder's cost between the two.
+    child_share: float
+
+
+# Demergers inside the simulator's history (decision D-050). Yahoo leaves the parent's price
+# unadjusted, so without this a holder would see the child's value vanish.
+DEMERGERS = [
+    # Tata Motors: 1 commercial-vehicles share per share. Price discovery on 14 Oct 2025 put the
+    # passenger-vehicles business at Rs 400 against the previous close of Rs 660.75; TMCV listed on 12 Nov 2025.
+    Demerger("TMPV.NS", "TMCV.NS", "Tata Motors Commercial Vehicles", "Automobile and Auto Components",
+             "2025-10-14", 1.0, 1 - 400 / 660.75),
+]
+EXTRA_TICKERS = [t for t in MARKET_TICKERS if t not in STOCKS] + [INDEX_FUND, GOLD_FUND] + [
+    d.child for d in DEMERGERS if d.child not in MARKET
+]
 BENCHMARK = "^NSEI"
 START_DATE = "2016-01-01"
 

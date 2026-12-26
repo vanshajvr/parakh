@@ -224,6 +224,17 @@ class SimStock(BaseModel):
     close: list[float | None]
 
 
+class SimDemerger(BaseModel):
+    """Each `parent` share held at the close before `date` also gets `ratio` shares of `child` (D-050)."""
+
+    date: date
+    parent: str
+    child: str
+    ratio: float
+    # Share of the parent's cost that moves to the child shares.
+    cost_share: float
+
+
 class SimMarket(BaseModel):
     """Price history for the practice simulator, by trading day (decision D-039)."""
 
@@ -231,6 +242,8 @@ class SimMarket(BaseModel):
     index_fund: str
     # A gold ETF: bought like a share, compared with the index fund on the report card (D-049).
     gold_fund: str
+    # Demergers in the period: credit the new company's shares to holders on the record date.
+    demergers: list[SimDemerger] = []
     # The NIFTY 50 index level each day, for reference (the index fund is what you can buy).
     index: list[float | None]
     stocks: list[SimStock]

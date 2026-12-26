@@ -4,6 +4,14 @@ Each entry records what was decided, why, and what else was considered. Newest f
 
 ---
 
+### D-050 · Demergers credit the new company's shares in the time machine
+**Date:** 2026-12-26
+**Decision:** A demerger listed in `config.DEMERGERS` gives every holder of the parent, at the close before the record date, `ratio` shares of the new company. The engine credits them before that morning's orders fill. Until the new company lists, its shares are valued at the share of the parent's value the exchange's price discovery moved to it, and can't be traded (a close, no open). Part of the parent's cost moves to the new shares in the same proportion. The new company isn't offered in the market list, since it isn't a NIFTY 50 member, but holders can sell it once it lists. The first entry is Tata Motors: 1 TMCV share per share on 14 Oct 2025. Price discovery valued the passenger-vehicles business at ₹400 against the previous close of ₹660.75, so 39.5% of the value moved to TMCV, which listed on 12 Nov 2025.
+**Why:** Yahoo doesn't adjust for demergers, so TMPV falls 40% on 14 Oct 2025 and stays there. The game showed a holder losing that value, which no real shareholder did. On real prices, ₹1 lakh of Tata Motors bought on 1 Sep 2025 is now worth ₹95,654 on 13 Oct and ₹95,000 on 14 Oct (it showed a 40% fall before), then ₹1,05,703 when TMCV listed, since TMCV listed above the value price discovery gave it.
+**Alternatives:** Scaling TMPV's earlier prices down by 39.5%, as data vendors do (simpler, but drops TMCV's 27% rise up to its listing, about a 10% gain for a holder); offering TMCV in the market list (not a NIFTY 50 member); the 68.85% / 31.15% cost split Tata Motors published for tax (it's for capital-gains purposes; the value split keeps both holdings' gains comparable on the record date).
+
+---
+
 ### D-049 · Gold in the time machine, and no prices on split glitch days
 **Date:** 2026-12-17
 **Decision:**
@@ -11,7 +19,7 @@ Each entry records what was decided, why, and what else was considered. Newest f
 - Days where the feed shows a price on the wrong side of a split and then snaps back are dropped when the API builds the simulator's prices (`ml/clean.py`). The rule: more than halved or doubled against the last good day, and back within 5 days. It applies to 4 rows in all the data: NIFTYBEES (1:10 split) and GOLDBEES (1:100) on 19 and 20 Dec 2019. Those days have no price, like any other day without trading.
 **Why:** Gold is the asset most Indian families already own, and "gold or the index fund" is a question beginners actually ask. A gold ETF answers it with the same rules as the rest of the game, unlike MCX futures (leverage, lot sizes, expiries) or crypto (24-hour trading, a different tax regime). Checking GOLDBEES's history turned up the December 2019 glitch, which was already live for NIFTYBEES: a game spanning that week saw a fake 90% fall, and an order filling on those days got ten times the units.
 **Alternatives:** Dropping them at download (the rows already stored would stay, since the daily job only adds and updates prices); hand-listing the bad dates (misses the next glitch); SGBs (not tradable day to day, and their interest would need modelling).
-**Open:** Tata Motors (TMPV) falls about 40% on 14 Oct 2025 because of its demerger, and the game doesn't give holders the new company's shares. That's a real move, so the glitch rule rightly keeps it, but it still overstates the loss. It needs a corporate-action fix of its own.
+**Open:** Tata Motors (TMPV) falls about 40% on 14 Oct 2025 because of its demerger, and the game doesn't give holders the new company's shares. That's a real move, so the glitch rule rightly keeps it, but it still overstates the loss. It needs a corporate-action fix of its own. *Fixed by D-050.*
 
 ---
 

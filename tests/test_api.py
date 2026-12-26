@@ -357,3 +357,33 @@ def test_sim_prices_are_built_once_until_the_prices_change(monkeypatch):
         assert c.get("/api/sim/prices").status_code == c.get("/api/sim/prices").status_code == 200
     del app.state.repo
     assert len(built) == 1
+
+
+def test_a_demerger_credits_the_new_company_valued_until_it_lists(monkeypatch):
+    from api import main
+    from ml.config import Demerger
+    monkeypatch.setattr(main.config, "MARKET_TICKERS", ["TCS.NS", "PARENT.NS"])
+    monkeypatch.setattr(main.config, "MARKET", {"TCS.NS": ("TCS", "IT"), "PARENT.NS": ("Parent", "Autos")})
+    monkeypatch.setattr(main.config, "DEMERGERS", [Demerger("PARENT.NS", "CHILD.NS", "Child", "Autos", "2025-10-14", 1.0, 0.4)])
+    days = pd.to_datetime(["2025-10-13", "2025-10-14", "2025-10-15", "2025-10-16"])
+    closes = {"TCS.NS": [10, 10, 10, 10], "PARENT.NS": [100, 60, 61, 62], "CHILD.NS": [None, None, None, 45]}
+    prices = pd.DataFrame([{"ticker": t, "date": d, "open": c, "close": c, "volume": 1000}
+                           for t, cs in closes.items() for d, c in zip(days, cs) if c is not None])
+    body = main.sim_market(prices)
+    child = next(s for s in body.stocks if s.symbol == "CHILD")
+    # Worth 40% of the parent's last close until it lists, and not tradable (no open) until then.
+    assert child.close == [None, 40.0, 40.0, 45.0] and child.open == [None, None, None, 45.0]
+    assert [(str(d.date), d.parent, d.child, d.ratio, d.cost_share) for d in body.demergers] == [("2025-10-14", "PARENT", "CHILD", 1.0, 0.4)]
+
+
+def test_a_demerger_waits_for_the_new_company_s_prices(monkeypatch):
+    from api import main
+    from ml.config import Demerger
+    monkeypatch.setattr(main.config, "MARKET_TICKERS", ["PARENT.NS"])
+    monkeypatch.setattr(main.config, "MARKET", {"PARENT.NS": ("Parent", "Autos")})
+    monkeypatch.setattr(main.config, "DEMERGERS", [Demerger("PARENT.NS", "CHILD.NS", "Child", "Autos", "2025-10-14", 1.0, 0.4)])
+    days = pd.to_datetime(["2025-10-13", "2025-10-14"])
+    prices = pd.DataFrame([{"ticker": "PARENT.NS", "date": d, "open": c, "close": c, "volume": 1000} for d, c in zip(days, [100, 60])])
+    body = main.sim_market(prices)
+    # Not downloaded yet: no made-up series, no credit.
+    assert body.demergers == [] and next(s for s in body.stocks if s.symbol == "CHILD").close == [None, None]

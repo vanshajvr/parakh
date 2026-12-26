@@ -733,6 +733,25 @@ export interface components {
             no_call?: components["schemas"]["NoCallDetail"] | null;
         };
         /**
+         * SimDemerger
+         * @description Each `parent` share held at the close before `date` also gets `ratio` shares of `child` (D-050).
+         */
+        SimDemerger: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Parent */
+            parent: string;
+            /** Child */
+            child: string;
+            /** Ratio */
+            ratio: number;
+            /** Cost Share */
+            cost_share: number;
+        };
+        /**
          * SimMarket
          * @description Price history for the practice simulator, by trading day (decision D-039).
          */
@@ -743,6 +762,11 @@ export interface components {
             index_fund: string;
             /** Gold Fund */
             gold_fund: string;
+            /**
+             * Demergers
+             * @default []
+             */
+            demergers: components["schemas"]["SimDemerger"][];
             /** Index */
             index: (number | null)[];
             /** Stocks */
