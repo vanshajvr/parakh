@@ -24,7 +24,11 @@ export type Market = {
   open: Record<string, (number | null)[]>
   close: Record<string, (number | null)[]>
   info: Record<string, { name: string; sector: string; covered: boolean }>
+  /** Demergers (D-050): on `day`, each `parent` share held also gets `ratio` shares of `child`. */
+  demergers: Demerger[]
 }
+
+export type Demerger = { day: number; parent: string; child: string; ratio: number; costShare: number }
 
 export function toMarket(m: SimMarket): Market {
   const open: Market['open'] = {}, close: Market['close'] = {}, info: Market['info'] = {}
@@ -36,7 +40,12 @@ export function toMarket(m: SimMarket): Market {
   // A price file saved before gold was added (or before its prices arrived) has no usable gold series.
   const goldFund = m.gold_fund && close[m.gold_fund]?.some((v) => v != null) ? m.gold_fund : ''
   const symbols = m.stocks.map((s) => s.symbol).filter((s) => s !== m.gold_fund || goldFund)
-  return { dates: m.dates, symbols, indexFund: m.index_fund, goldFund, index: m.index, open, close, info }
+  // Older price files have no demergers. A record date that isn't a trading day moves to the next one.
+  const demergers = (m.demergers ?? []).flatMap((d) => {
+    const day = m.dates.findIndex((x) => x >= d.date)
+    return day > 0 && close[d.parent] && close[d.child] ? [{ day, parent: d.parent, child: d.child, ratio: d.ratio, costShare: d.cost_share }] : []
+  })
+  return { dates: m.dates, symbols, indexFund: m.index_fund, goldFund, index: m.index, open, close, info, demergers }
 }
 
 /** How a symbol is taxed when traded: a share, the equity index fund, or the gold ETF. */
@@ -64,6 +73,9 @@ export type Game = {
 
 export type Fill = { day: number; symbol: string; side: Side; qty: number; price: number; value: number; charges: Charges; sip?: boolean }
 
+/** Shares of a new company credited to a holder by a demerger, before that morning's orders. */
+export type Credit = { day: number; parent: string; child: string; qty: number; costShare: number }
+
 export type Rejection = { order: Order; reason: 'game-over' | 'no-price' | 'too-small' | 'nothing-to-sell' }
 
 export type Day = {
@@ -80,6 +92,7 @@ export type Day = {
 export type Result = {
   days: Day[]
   fills: Fill[]
+  credits: Credit[]
   rejections: Rejection[]
   holdings: Record<string, number>
   cash: number
@@ -91,6 +104,16 @@ export function lastClose(market: Market, symbol: string, day: number): number |
   const closes = market.close[symbol]
   for (let d = day; d >= 0; d--) if (closes?.[d] != null) return closes[d]
   return null
+}
+
+/**
+ * Whether an order placed after `day`'s close could fill: the stock has started trading by the next
+ * morning. False for a demerged company's shares before they list (D-050).
+ */
+export function tradable(market: Market, symbol: string, day: number): boolean {
+  const opens = market.open[symbol] ?? []
+  for (let d = Math.min(day + 1, opens.length - 1); d >= 0; d--) if (opens[d] != null) return true
+  return false
 }
 
 /** The start day, then the first trading day of each calendar month, within the game. */
@@ -105,7 +128,7 @@ export function sipDays(market: Market, game: Game): number[] {
 export function simulate(market: Market, game: Game, upTo = game.end): Result {
   const last = Math.min(upTo, game.end)
   const holdings: Record<string, number> = {}
-  const fills: Fill[] = [], rejections: Rejection[] = [], days: Day[] = []
+  const fills: Fill[] = [], credits: Credit[] = [], rejections: Rejection[] = [], days: Day[] = []
   let cash = game.cash, invested = game.cash, chargesPaid = 0
   const sip = new Set(game.sip ? sipDays(market, game) : [])
   const byFillDay = new Map<number, Order[]>()
@@ -133,6 +156,15 @@ export function simulate(market: Market, game: Game, upTo = game.end): Result {
   }
 
   for (let day = game.start; day <= last; day++) {
+    // Whoever held the parent at the last close gets the new company's shares, before any order fills.
+    for (const d of market.demergers) {
+      const held = holdings[d.parent] ?? 0
+      if (d.day !== day || held === 0) continue
+      const qty = Math.floor(held * d.ratio)
+      if (qty === 0) continue
+      holdings[d.child] = (holdings[d.child] ?? 0) + qty
+      credits.push({ day, parent: d.parent, child: d.child, qty, costShare: d.costShare })
+    }
     let added = 0
     if (sip.has(day) && game.sip) {
       cash += game.sip.amount
@@ -166,7 +198,7 @@ export function simulate(market: Market, game: Game, upTo = game.end): Result {
     const held = Object.entries(holdings).reduce((sum, [s, q]) => sum + q * (lastClose(market, s, day) ?? 0), 0)
     days.push({ day, cash, value: cash + held, invested, added })
   }
-  return { days, fills, rejections, holdings, cash, chargesPaid }
+  return { days, fills, credits, rejections, holdings, cash, chargesPaid }
 }
 
 /**

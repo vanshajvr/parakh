@@ -11,7 +11,7 @@ import { Card, Loading, LoadError } from '../components/States'
 import { Term } from '../components/Term'
 import { useI18n } from '../i18n'
 import { money, price, shortDate, signedPct } from '../lib/format'
-import { lastClose, toMarket, type Market } from '../lib/sim/engine'
+import { lastClose, toMarket, tradable, type Market } from '../lib/sim/engine'
 import { positions } from '../lib/sim/results'
 import { SCENARIOS, scenarioById, type ScenarioId } from '../lib/sim/scenarios'
 import { markTourSeen, tourSeen } from '../lib/sim/tour'
@@ -273,6 +273,7 @@ function Holdings({ market, practice, onSell }: { market: Market; practice: Prac
   const { saved, result } = practice
   if (!saved || !result) return null
   const held = positions(market, result, saved.day)
+  const demergedFrom = (symbol: string) => market.demergers.find((d) => d.child === symbol)?.parent
   return (
     <Card className="flex flex-col gap-2 p-4">
       <h2 className="m-0 text-[15px] font-semibold">{m.practice.holdings}</h2>
@@ -288,7 +289,12 @@ function Holdings({ market, practice, onSell }: { market: Market; practice: Prac
               <span>{m.practice.shares(p.qty)}</span>
               <span className="tabular-nums">{m.practice.gainLoss(signedPct(p.gain, 1))}</span>
             </span>
-            {!practice.finished && (
+            {demergedFrom(p.symbol) && (
+              <span className="text-xs text-muted">
+                {m.practice.demerged(demergedFrom(p.symbol)!)}{tradable(market, p.symbol, saved.day) ? '' : ` · ${m.practice.notTradingYet}`}
+              </span>
+            )}
+            {!practice.finished && tradable(market, p.symbol, saved.day) && (
               <button type="button" onClick={() => onSell(p.symbol)} className="h-8 cursor-pointer self-start rounded-full border border-line-2 bg-surface px-3.5 text-xs font-medium text-ink">{m.practice.sell}</button>
             )}
           </li>
@@ -333,7 +339,9 @@ function MarketList({ market, day, holdings, onBuy, disabled, hint }: {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const funds = [market.indexFund, market.goldFund].filter(Boolean)
-  const rows = [...funds, ...market.symbols.filter((s) => !funds.includes(s)).sort()]
+  // A company created by a demerger isn't a NIFTY 50 member: holders get it, nobody buys it here.
+  const spunOff = new Set(market.demergers.map((d) => d.child))
+  const rows = [...funds, ...market.symbols.filter((s) => !funds.includes(s) && !spunOff.has(s)).sort()]
     .filter((s) => !q || `${s} ${market.info[s].name}`.toLowerCase().includes(q))
   return (
     <Card className="flex flex-col gap-2 p-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]">

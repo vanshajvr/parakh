@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import fixture from '../../fixtures/sim-market.json'
 import { charges } from './charges'
-import { indexFundGame, simulate, toMarket, type Game, type Market, type SimMarket } from './engine'
+import { indexFundGame, simulate, toMarket, tradable, type Game, type Market, type SimMarket } from './engine'
 import { firstDrawdown, marketEvents, COOLDOWN } from './events'
-import { salesInFalls, summarise } from './results'
+import { positions, salesInFalls, summarise } from './results'
 import { dayOnOrAfter, newGame } from './scenarios'
 
 /** A tiny market: A trades at 100 every day, FUND at 10, GOLD at 20, and B only lists on day 3. */
@@ -14,7 +14,7 @@ function tiny(dates = ['2026-01-28', '2026-01-29', '2026-01-30', '2026-02-02', '
     dates, symbols: ['A', 'B', 'FUND', 'GOLD'], indexFund: 'FUND', goldFund: 'GOLD', index: flat(1000),
     open: { A: flat(100), B: [null, null, null, 50, 50, 50], FUND: flat(10), GOLD: flat(20) },
     close: { A: flat(100), B: [null, null, null, 50, null, 60], FUND: flat(10), GOLD: flat(20) },
-    info: {},
+    info: {}, demergers: [],
   }
 }
 
@@ -52,6 +52,37 @@ describe('simulate', () => {
     const m = toMarket(empty)
     expect(m.goldFund).toBe('')
     expect(m.symbols).not.toContain('GOLDBEES')
+  })
+
+  it('credits a demerged company to holders, valued before it lists and tradable once it does', () => {
+    // P trades at 100, demerges on day 2 (P falls to 60, C is worth 40 until it lists on day 4).
+    const m: Market = {
+      dates: ['2025-10-10', '2025-10-13', '2025-10-14', '2025-10-15', '2025-10-16', '2025-10-17'],
+      symbols: ['P', 'C', 'FUND'], indexFund: 'FUND', goldFund: '', index: Array(6).fill(1000),
+      open: { P: [100, 100, 60, 60, 60, 60], C: [null, null, null, null, 45, 45], FUND: Array(6).fill(10) },
+      close: { P: [100, 100, 60, 60, 60, 60], C: [null, null, 40, 40, 50, 50], FUND: Array(6).fill(10) },
+      info: {}, demergers: [{ day: 2, parent: 'P', child: 'C', ratio: 1, costShare: 0.4 }],
+    }
+    const r = simulate(m, { start: 0, end: 5, cash: 10_000, orders: [
+      { day: 0, symbol: 'P', side: 'buy', qty: 50 }, // fills day 1: credited
+      { day: 1, symbol: 'P', side: 'buy', qty: 10 }, // fills on the record date: after the credit, so not credited
+      { day: 2, symbol: 'C', side: 'sell', qty: 50 }, // C isn't trading yet
+      { day: 3, symbol: 'C', side: 'sell', qty: 20 }, // fills at C's first open
+    ] })
+    expect(r.credits).toEqual([{ day: 2, parent: 'P', child: 'C', qty: 50, costShare: 0.4 }])
+    expect(r.rejections).toEqual([expect.objectContaining({ reason: 'no-price', order: expect.objectContaining({ symbol: 'C', day: 2 }) })])
+    expect(r.holdings).toEqual({ P: 60, C: 30 })
+    // No fake loss on the record date: 50 × 100 before, 50 × 60 + 50 × 40 after (plus the day's cash moves).
+    const [before, after] = [r.days[1], r.days[2]]
+    expect(after.value - after.cash - 10 * 60).toBeCloseTo(before.value - before.cash, 2)
+    expect(tradable(m, 'C', 2)).toBe(false)
+    expect(tradable(m, 'C', 3)).toBe(true) // an order placed now fills at tomorrow's first open
+
+    // The cost of the 50 parent shares is split 60/40, so neither holding shows a jump that didn't happen.
+    const atRecord = positions(m, simulate(m, { start: 0, end: 5, cash: 10_000, orders: [{ day: 0, symbol: 'P', side: 'buy', qty: 50 }] }), 2)
+    const p = atRecord.find((x) => x.symbol === 'P')!, c = atRecord.find((x) => x.symbol === 'C')!
+    expect(p.gain).toBeCloseTo(c.gain, 6)
+    expect(p.cost + c.cost).toBeCloseTo(50 * 100 + charges('buy', 5_000).total, 2)
   })
 
   it('buys a number of shares, or as many as the cash allows', () => {

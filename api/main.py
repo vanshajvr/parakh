@@ -22,7 +22,7 @@ from api.repository import Repository
 from ledger.db import database_url
 from api.schemas import (
     CallStats, DataStatus, LedgerPage, LedgerRow, MarketSnapshot, ModelInfo, NewsItem, NextWeek, NoCallDetail, OpenCall, PricePoint,
-    Receipt, RecentSimulatedCall, Scoreboard, ScreenerResponse, ScreenerRow, Signal, SimMarket, SimStock,
+    Receipt, RecentSimulatedCall, Scoreboard, ScreenerResponse, ScreenerRow, Signal, SimDemerger, SimMarket, SimStock,
     SimulatedCall, StatusResponse, StockDetail, StockSummary, TodayResponse, TrackRecord,
 )
 from ledger.scoring import IST, progress
@@ -515,13 +515,41 @@ def sim_market(prices: pd.DataFrame) -> SimMarket:
             return [None] * len(dates)
         return [None if pd.isna(v) else round(float(v), 2) for v in wide[col][ticker]]
 
+    funds = [(config.INDEX_FUND, INDEX_FUND_INFO), (config.GOLD_FUND, GOLD_FUND_INFO)]
+    children = [(d.child, (d.child_name, d.child_sector)) for d in config.DEMERGERS if d.child not in config.MARKET]
     stocks = [
         SimStock(symbol=t.removesuffix(".NS"), name=name, sector=sector, covered=t in config.STOCKS,
                  open=series(t, "open"), close=series(t, "close"))
-        for t, (name, sector) in [*config.MARKET.items(), (config.INDEX_FUND, INDEX_FUND_INFO), (config.GOLD_FUND, GOLD_FUND_INFO)]
+        for t, (name, sector) in [*config.MARKET.items(), *funds, *children]
     ]
+    demergers = sim_demergers(dates, {s.symbol: s for s in stocks})
     return SimMarket(dates=dates, index_fund=config.INDEX_FUND.removesuffix(".NS"), gold_fund=config.GOLD_FUND.removesuffix(".NS"),
-                     index=series(config.BENCHMARK, "close"), stocks=stocks)
+                     index=series(config.BENCHMARK, "close"), stocks=stocks, demergers=demergers)
+
+
+def sim_demergers(dates: list, stocks: dict[str, SimStock]) -> list[SimDemerger]:
+    """The demergers inside these dates (D-050), and a value for each new company until it lists.
+
+    Between the record date and the listing, the child's shares exist but can't be traded: they get
+    a close (the value the exchange's price discovery gave them) and no open, so a game can value
+    them but not buy or sell them.
+    """
+    out = []
+    for d in config.DEMERGERS:
+        record = pd.Timestamp(d.record_date)
+        day = next((i for i, x in enumerate(dates) if pd.Timestamp(x) >= record), None)
+        parent, child = stocks.get(d.parent.removesuffix(".NS")), stocks.get(d.child.removesuffix(".NS"))
+        if day is None or day == 0 or parent is None or child is None or parent.close[day - 1] is None:
+            continue
+        if all(v is None for v in child.open):  # its prices haven't been downloaded yet
+            continue
+        value = round(parent.close[day - 1] * d.child_share / d.ratio, 2)
+        for i in range(day, len(dates)):
+            if child.open[i] is not None:
+                break
+            child.close[i] = value
+        out.append(SimDemerger(date=dates[day], parent=parent.symbol, child=child.symbol, ratio=d.ratio, cost_share=d.child_share))
+    return out
 
 
 # Building SimMarket takes a few seconds, so it's kept until the prices change (new rows or a new day).
