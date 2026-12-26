@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n'
-import { nextPublish, timeUntil } from '../lib/schedule'
+import { timeUntil, upcomingPublish } from '../lib/schedule'
 
 /** "Next calls after Monday's close · in 2d 3h". Honest about time: it ticks, the prices don't. */
 export function NextCalls({ asOf }: { asOf: string }) {
@@ -10,7 +10,7 @@ export function NextCalls({ asOf }: { asOf: string }) {
     const timer = setInterval(() => setNow(new Date()), 30_000)
     return () => clearInterval(timer)
   }, [])
-  const next = nextPublish(asOf)
+  const next = upcomingPublish(asOf, now)
   const left = timeUntil(next.at, now)
   const weekday = new Date(`${next.day}T12:00:00Z`).toLocaleDateString(m.locale, { weekday: 'long', timeZone: 'UTC' })
   return (

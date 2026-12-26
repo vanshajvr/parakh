@@ -8,7 +8,7 @@
 
 > **The short version.** I set out to build an ML model that tells beginners whether a stock will beat the NIFTY 50 over the next week. Under rules written down before testing, a one-line rule matched a LightGBM model built on 15 features, and on two years of held-back data neither was reliably better than a coin flip. So I stopped competing on accuracy. Parakh shows its receipts on every call, and teaches the lesson the data taught me through a game: picking stocks is hard, so measure everything against the index fund.
 
-<img src="docs/img/screen-practice-desktop.png" alt="The time machine mid-game in the 2020 crash: holdings on the left, your money (₹90,598) against the same money left in the index fund (₹73,804) with a line chart and play controls in the middle, and a market list with Buy buttons on the right" width="860">
+<img src="docs/img/screen-practice-desktop.png" alt="The time machine on 14 May 2020, mid-crash: holdings on the left (gold up 20.4%, the index fund down 26.2%), your money (₹93,728) against the same money left in the index fund (₹73,804) with a line chart and play controls in the middle, and a market list with the index fund and gold first on the right" width="860">
 
 ## What's in it
 

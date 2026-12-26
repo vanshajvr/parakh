@@ -1,0 +1,8 @@
+participant,date,device,language,invested_before,task,completed_unaided,minutes,what_they_did,stuck_on,severity,quote
+P1,,phone/laptop,EN/HI,never/SIP/stocks,T1 first impression,yes/no/helped,,,,0-3,
+P1,,,,,T2 start a game,,,first buy:,,,
+P1,,,,,T3 crash prompt,,,choice: hold/sell/buy,,,
+P1,,,,,T4 result,,,you ₹ / fund ₹ / beat: yes/no,,,
+P1,,,,,T5 second game,,,sold in a fall: yes/no,,,
+P1,,,,,T6 a call,,,read as a tip: yes/no,,,
+P1,,,,,Survey,,,S1= S2= S3= S4=,,,S5:

@@ -133,7 +133,7 @@ export const hi: Messages = {
 
   next: {
     in: (weekday, wait) => `अगली calls ${weekday} को बाज़ार बंद होने के बाद · ${wait} में`,
-    due: 'अगली calls आने वाली हैं: आमतौर पर शाम 6:30 बजे (IST) तक आ जाती हैं',
+    due: 'अगली calls आने वाली हैं: आमतौर पर शाम 4:30 बजे (IST) तक आ जाती हैं',
     duration: (days, hours, minutes) =>
       days > 0 ? `${days} दिन ${hours} घंटे` : hours > 0 ? `${hours} घंटे ${minutes} मिनट` : `${minutes} मिनट`,
   },

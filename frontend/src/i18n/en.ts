@@ -97,7 +97,7 @@ export const en = {
 
   next: {
     in: (weekday: string, wait: string) => `Next calls after ${weekday}'s close · in ${wait}`,
-    due: 'Next calls are due: they usually appear by 18:30 IST',
+    due: 'Next calls are due: they usually appear by 16:30 IST',
     duration: (days: number, hours: number, minutes: number) =>
       days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${String(minutes).padStart(2, '0')}m` : `${minutes}m`,
   },
