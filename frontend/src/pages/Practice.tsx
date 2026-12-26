@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSimMarket } from '../api/client'
+import { Disclosure } from '../components/Disclosure'
 import { Pause, Play, Search } from '../components/Icons'
 import { NumberField } from '../components/practice/NumberField'
 import { OrderSheet } from '../components/practice/OrderSheet'
@@ -13,7 +14,7 @@ import { useI18n } from '../i18n'
 import { money, price, shortDate, signedPct } from '../lib/format'
 import { lastClose, toMarket, tradable, type Market } from '../lib/sim/engine'
 import { positions } from '../lib/sim/results'
-import { SCENARIOS, scenarioById, type ScenarioId } from '../lib/sim/scenarios'
+import { dayOnOrAfter, dayOnOrBefore, SCENARIOS, scenarioById, type Scenario, type ScenarioId } from '../lib/sim/scenarios'
 import { markTourSeen, tourSeen } from '../lib/sim/tour'
 import { SPEEDS, usePractice, type Practice as PracticeState } from '../lib/sim/usePractice'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -31,7 +32,7 @@ export function Practice() {
 
 function Game({ market }: { market: Market }) {
   const practice = usePractice(market)
-  return practice.saved ? <Playing market={market} practice={practice} /> : <Setup onStart={practice.start} />
+  return practice.saved ? <Playing market={market} practice={practice} /> : <Setup market={market} onStart={practice.start} />
 }
 
 /* ---- Setup ---------------------------------------------------------------------------------- */
@@ -39,7 +40,7 @@ function Game({ market }: { market: Market }) {
 const AMOUNTS = [10_000, 50_000, 1_00_000, 5_00_000]
 const SIP_AMOUNTS = [1_000, 5_000, 10_000, 25_000]
 
-function Setup({ onStart }: { onStart: (scenario: ScenarioId, cash: number) => void }) {
+function Setup({ market, onStart }: { market: Market; onStart: (scenario: ScenarioId, cash: number) => void }) {
   const { m } = useI18n()
   const [scenario, setScenario] = useState<ScenarioId>('crash')
   const sip = scenarioById(scenario).sip === true
@@ -65,13 +66,18 @@ function Setup({ onStart }: { onStart: (scenario: ScenarioId, cash: number) => v
                 className={`lift flex cursor-pointer flex-col gap-1.5 rounded-2xl border bg-surface p-4 text-left ${on ? 'border-ink' : 'border-line'}`}>
                 <span className="text-[15px] font-semibold text-ink">{t.title}</span>
                 <span className="text-xs font-medium text-muted">{t.period}</span>
-                <span className="text-[13px] leading-snug text-ink-2">{t.blurb}</span>
+                <PeriodShape market={market} scenario={s} />
               </button>
             )
           })}
         </div>
-        <p className="m-0 px-1 text-[13px] leading-relaxed text-muted">{m.practice.survivors} <Term id="survivorship" /></p>
-        <p className="m-0 px-1 text-[13px] leading-relaxed text-muted">{m.practice.adjusted}</p>
+        <p className="m-0 px-1 text-sm leading-relaxed text-ink-2">{m.practice.scenarios[scenario].blurb}</p>
+        <Disclosure buttonClassName="min-h-10 px-1" summary={<span className="text-[13px] font-medium text-muted">{m.practice.aboutPrices}</span>}>
+          <div className="flex flex-col gap-2 px-1 pb-1 text-[13px] leading-relaxed text-muted">
+            <p className="m-0">{m.practice.survivors} <Term id="survivorship" /></p>
+            <p className="m-0">{m.practice.adjusted}</p>
+          </div>
+        </Disclosure>
       </section>
       <section aria-labelledby="amount" className="flex flex-col gap-3">
         <h2 id="amount" className="m-0 px-1 text-base font-semibold">{sip ? m.practice.monthlyAmount : m.practice.startingMoney}</h2>
@@ -93,6 +99,42 @@ function Setup({ onStart }: { onStart: (scenario: ScenarioId, cash: number) => v
         {m.practice.start} · {m.practice.scenarios[scenario].title}
       </button>
     </div>
+  )
+}
+
+/**
+ * The NIFTY 50 over a scenario's period, so each card shows its story at a glance: the crash and
+ * recovery, the bull run, the sideways years. The mystery period stays hidden.
+ */
+function PeriodShape({ market, scenario }: { market: Market; scenario: Scenario }) {
+  const w = 160, h = 44
+  if (scenario.hideDates) {
+    return (
+      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 h-11 w-full" aria-hidden="true">
+        <path d={`M2 ${h - 10} C 40 ${h - 30}, 60 8, 80 ${h / 2} S 130 ${h - 6}, ${w - 2} 12`} fill="none" stroke="var(--line-2)" strokeWidth={2} strokeDasharray="4 5" />
+        <text x={w / 2} y={h / 2 + 6} textAnchor="middle" className="fill-muted text-[18px] font-semibold">?</text>
+      </svg>
+    )
+  }
+  const from = dayOnOrAfter(market, scenario.from)
+  const to = scenario.to ? dayOnOrBefore(market, scenario.to) : market.dates.length - 1
+  const values = market.index.slice(from, to + 1).filter((v): v is number => v != null)
+  if (values.length < 2) return null
+  const step = Math.max(1, Math.floor(values.length / 80))
+  const pts = values.filter((_, i) => i % step === 0 || i === values.length - 1)
+  const lo = Math.min(...pts), hi = Math.max(...pts)
+  const x = (i: number) => 2 + (i / (pts.length - 1)) * (w - 4)
+  const y = (v: number) => h - 3 - ((v - lo) / (hi - lo || 1)) * (h - 6)
+  const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')
+  const change = values[values.length - 1] / values[0] - 1
+  return (
+    <span className="mt-1 flex flex-col gap-1">
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-11 w-full" aria-hidden="true">
+        <path d={`${line} L${w - 2} ${h} L2 ${h} Z`} fill="var(--chip)" />
+        <path d={line} fill="none" stroke="var(--ink-2)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <span className="text-xs font-medium text-ink-2 tabular-nums">NIFTY 50 {signedPct(change, 0)}</span>
+    </span>
   )
 }
 

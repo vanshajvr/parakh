@@ -8,50 +8,51 @@
 @import "@fontsource/ibm-plex-sans-devanagari/500.css";
 @import "@fontsource/ibm-plex-sans-devanagari/600.css";
 
-/* Design tokens (decision D-018). Bullish and bearish always come with an icon and a label,
-   never colour alone. */
+/* Design tokens (decision D-018, beige theme D-051). Bullish and bearish always come with an icon
+   and a label, never colour alone. Light is warm paper; dark is warm charcoal. The theme follows the
+   device until the reader picks one with the header toggle (lib/theme.ts sets data-theme). */
 :root {
-  --page: #f5f6f7;
-  --surface: #ffffff;
-  --ink: #16191d;
-  --ink-2: #3a4048;
-  --muted: #59616b;
-  --line: #e3e6e9;
-  --line-2: #d5d9de;
-  --chip: #f0f1f3;
-  --brand: #1f2328;
-  --on-brand: #ffffff;
-  --link: #1d5ba6;
-  --bull: #1d5ba6;
-  --bull-tint: #e9f1fb;
-  --bear: #974a0c;
-  --bear-mark: #c2600f;
-  --bear-tint: #fbefe4;
+  --page: #f3ede3;
+  --surface: #fbf8f2;
+  --ink: #211c16;
+  --ink-2: #4a4238;
+  --muted: #6a6155;
+  --line: #e6ddce;
+  --line-2: #d4c8b5;
+  --chip: #ece4d6;
+  --brand: #2a241d;
+  --on-brand: #fbf8f2;
+  --link: #2c5a8c;
+  --bull: #2c5a8c;
+  --bull-tint: #e4ebf1;
+  --bear: #94460d;
+  --bear-mark: #c0631a;
+  --bear-tint: #f5e4d2;
   --warn-ink: #5e2f07;
+  --gold: #c99a2e;
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0f1114;
-    --surface: #171a1e;
-    --ink: #eceef0;
-    --ink-2: #c4c9cf;
-    --muted: #9aa2ab;
-    --line: #2a2f35;
-    --line-2: #383e45;
-    --chip: #22262b;
-    --brand: #eceef0;
-    --on-brand: #16191d;
-    --link: #8bb8f2;
-    --bull: #8bb8f2;
-    --bull-tint: #172638;
-    --bear: #f0a868;
-    --bear-mark: #e08a45;
-    --bear-tint: #33210f;
-    --warn-ink: #f3c9a0;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --page: #14120f;
+  --surface: #1c1915;
+  --ink: #eee7da;
+  --ink-2: #cac1b2;
+  --muted: #9c9283;
+  --line: #2b2721;
+  --line-2: #3b352d;
+  --chip: #27231e;
+  --brand: #eee7da;
+  --on-brand: #1c1915;
+  --link: #9dbfe4;
+  --bull: #9dbfe4;
+  --bull-tint: #1c2631;
+  --bear: #eaa86b;
+  --bear-mark: #dc8a46;
+  --bear-tint: #33240f;
+  --warn-ink: #f2c89f;
+  --gold: #d9ad45;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -72,6 +73,7 @@
   --color-bear-mark: var(--bear-mark);
   --color-bear-tint: var(--bear-tint);
   --color-warn-ink: var(--warn-ink);
+  --color-gold: var(--gold);
   --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
   --font-serif: "IBM Plex Serif", "IBM Plex Sans Devanagari", Georgia, serif;
 }

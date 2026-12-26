@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { TrackRecord } from '../api/client'
@@ -32,13 +31,11 @@ describe('Track record', () => {
     expect(within(testing).getByText('51.2%')).toBeInTheDocument()
   })
 
-  it('answers each question in the collapsed header', async () => {
+  it('leads each question with its chart and a one-line answer', () => {
     renderRecord()
-    expect(screen.getByRole('button', { name: /Year by year/ })).toHaveTextContent('Worst year: 2021, at 46.9%')
-    expect(screen.getByRole('button', { name: /Is the edge worth trading on/ })).toHaveTextContent("No. It's smaller than trading costs.")
-    const years = screen.getByRole('button', { name: /Year by year/ })
-    await userEvent.click(years)
-    expect(screen.getByText(/3 of 8 years were worse than a coin flip/)).toBeVisible()
+    expect(screen.getByText('3 of 8 years were below a coin flip. Worst: 2021, at 46.9%.')).toBeVisible()
+    expect(screen.getByText(/No: the gap is smaller than typical trading costs/)).toBeVisible()
+    expect(screen.getByText('Trading costs')).toBeVisible()
   })
 
   it('lists every published call in the ledger, pending ones included', async () => {

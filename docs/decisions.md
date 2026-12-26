@@ -4,6 +4,25 @@ Each entry records what was decided, why, and what else was considered. Newest f
 
 ---
 
+### D-051 · Beige theme with a light/dark toggle, and visuals before sentences
+**Date:** 2026-12-26
+**Decision:**
+- The palette moves from cool grey to warm beige: paper-like light (`#f3ede3` page, `#fbf8f2` cards) and warm charcoal dark (`#14120f`). A sun/moon button in the header switches between them. Until the reader picks, the theme follows the device. The choice is saved on the device (`parakh.theme`), and a small script in `index.html` applies it before the first paint. Charts re-theme when it changes. Every text colour passes WCAG AA on page, card and chip backgrounds in both themes, and the blue/orange colours stay reserved for bullish and bearish leans.
+- Where a number or comparison was told in a sentence, it is now drawn, and the sentence is kept only where it carries meaning that can't be drawn:
+  - Hit rates are dots on a 40–60% track with a coin-flip mark (`components/Viz.tsx`).
+  - A call's receipt is three of these meters: all testing, the unseen years and the stock, the last with its likely range.
+  - Calls in progress show the gap to the index as a bar.
+  - The latest day under each chart is a low–high strip, with the sentence kept for screen readers.
+  - The Today tiles show bars for scored calls, the hit rate and the bullish/bearish split.
+  - Practice periods show the NIFTY 50's shape over each period.
+  - Track record leads with its charts, and adds a bar chart of the edge against trading costs.
+  - How it works opens with the method as four steps. Each topic has a one-line answer and opens for detail.
+- Caveats that were always on screen (survivorship, adjusted prices, overlapping calls) moved into a one-tap disclosure next to what they qualify.
+**Why:** Beginners skim. Long receipts and footnotes on every card buried the comparison that matters, which is "is this better than a coin flip?", and a dot beside the 50% mark shows it at a glance. The grey theme read as a generic dashboard; the beige matches the touchstone-and-gold idea behind the name.
+**Alternatives:** Keeping dark mode automatic only (the reader can't override it in a bright room); a three-way light/dark/system control (more than this needs: picking either mode once is enough, and clearing site data returns to following the device); dropping the caveats (they're part of being honest, so they stay one tap away).
+
+---
+
 ### D-050 · Demergers credit the new company's shares in the time machine
 **Date:** 2026-12-26
 **Decision:** A demerger listed in `config.DEMERGERS` gives every holder of the parent, at the close before the record date, `ratio` shares of the new company. The engine credits them before that morning's orders fill. Until the new company lists, its shares are valued at the share of the parent's value the exchange's price discovery moved to it, and can't be traded (a close, no open). Part of the parent's cost moves to the new shares in the same proportion. The new company isn't offered in the market list, since it isn't a NIFTY 50 member, but holders can sell it once it lists. The first entry is Tata Motors: 1 TMCV share per share on 14 Oct 2025. Price discovery valued the passenger-vehicles business at ₹400 against the previous close of ₹660.75, so 39.5% of the value moved to TMCV, which listed on 12 Nov 2025.

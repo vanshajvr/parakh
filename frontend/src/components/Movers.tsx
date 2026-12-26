@@ -112,17 +112,23 @@ function MoverRow({ row, view, tf }: { row: Row; view: View; tf: Timeframe }) {
   )
 }
 
-/** The honest footnote under gainers and losers, from Parakh's own history. */
+/** The honest footnote under gainers and losers, from Parakh's own history, as one number and a bar. */
 function NextWeekNote({ data, view }: { data: NonNullable<Screener['next_week']>; view: 'gainers' | 'losers' }) {
   const { m } = useI18n()
   const since = new Date(`${data.since}T12:00:00Z`).getUTCFullYear()
+  const rate = view === 'gainers' ? data.gainers_lagged : data.losers_beat
   return (
-    <p className="m-0 rounded-xl bg-page px-3 py-2.5 text-[13px] leading-relaxed text-ink-2">
-      <strong className="font-semibold text-ink">{m.movers.nextTitle}</strong>{' '}
-      {view === 'gainers'
-        ? m.movers.nextGainers(String(data.weeks), since, pct(data.gainers_lagged, 0))
-        : m.movers.nextLosers(String(data.weeks), since, pct(data.losers_beat, 0))}{' '}
-      {m.movers.nextCaveat} <Term id="reversal" />
-    </p>
+    <div className="flex flex-col gap-2 rounded-xl bg-page px-3.5 py-3">
+      <span className="text-xs font-semibold tracking-wide text-muted uppercase">{m.movers.nextTitle}</span>
+      <span className="flex items-baseline gap-2">
+        <span className="font-serif text-[28px] leading-none font-semibold text-ink tabular-nums">{pct(rate, 0)}</span>
+        <span className="text-[13px] leading-snug text-ink-2">{view === 'gainers' ? m.movers.nextGainersShort : m.movers.nextLosersShort}</span>
+      </span>
+      <span className="relative block h-2 rounded-full bg-chip" role="img" aria-label={`${pct(rate, 0)}; 50% marked`}>
+        <span className="grow-x block h-full rounded-full bg-ink-2" style={{ width: `${rate * 100}%` }} />
+        <span className="absolute -top-1 left-1/2 h-4 w-px bg-muted" />
+      </span>
+      <span className="text-xs text-muted">{m.movers.nextSince(String(data.weeks), since)} · {m.movers.nextCaveatShort} <Term id="reversal" /></span>
+    </div>
   )
 }
