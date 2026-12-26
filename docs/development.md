@@ -1,5 +1,9 @@
 # Development guide
 
+How to run Parakh locally, how it's deployed, and the one-time setup for its scheduled jobs. [All docs](README.md)
+
+**Contents:** [Layout](#layout) · [Python](#python-ml-jobs-api) · [Frontend](#frontend) · [Deployment](#deployment) · [Scheduled jobs: one-time setup](#scheduled-jobs-one-time-setup) · [Before merging a phase](#before-merging-a-phase)
+
 ## Layout
 
 | Folder | What's in it |
@@ -10,7 +14,7 @@
 | `api/` | Read-only FastAPI service |
 | `frontend/` | React + TypeScript + Vite + Tailwind PWA. `src/lib/sim/` is the time machine's engine; `src/i18n/` holds the English and Hindi text |
 | `tests/` | Python tests (frontend tests live next to the code in `frontend/src`) |
-| `docs/` | PRD, decision log, model card, case study deck (PDF), this guide |
+| `docs/` | PRD, decision log, model card, case study deck (PDF), the user test kit, this guide ([index](README.md)) |
 | `analysis/` | SQL analysis of the track record, run against the production database (read-only) |
 | `research/` | The original screening-assignment notebook and its known issues |
 
@@ -77,7 +81,20 @@ TypeScript types are generated from the API's OpenAPI schema, so the frontend an
 
 **The time machine.** `src/lib/sim/` is pure functions: `simulate()` turns a game (start, end, cash, optional SIP, orders) into fills, daily values and results, and `buildReport()` turns a finished game into notes and lessons. Its tests run on real 2020–23 prices in `src/fixtures/sim-market.json`. Games are saved in the browser only (`parakh.practice.v1`).
 
-## Monitoring
+## Deployment
+
+| Piece | Where | Config |
+|---|---|---|
+| API | Render (free plan, Singapore) | [`render.yaml`](../render.yaml); set `DATABASE_URL` in the dashboard |
+| Frontend | Vercel (root directory `frontend`), live at [parakh-bi78.vercel.app](https://parakh-bi78.vercel.app/) | [`frontend/vercel.json`](../frontend/vercel.json) forwards `/api/*` to the API |
+| Jobs | GitHub Actions | `DATABASE_URL` secret |
+| Database | Neon Postgres (Singapore) | — |
+
+Because Vercel forwards `/api/*` to Render, the browser only ever talks to one site: no CORS configuration is needed, and Vercel preview deployments work too.
+
+## Scheduled jobs: one-time setup
+
+### Missed-run alerts (healthchecks.io)
 
 Each scheduled job finishes by pinging [healthchecks.io](https://healthchecks.io), which emails you if a run fails or doesn't arrive on time ([D-043](decisions.md)). To set it up, once:
 
@@ -95,9 +112,13 @@ Each scheduled job finishes by pinging [healthchecks.io](https://healthchecks.io
 
 Until a secret is set, that workflow simply skips its ping. Market holidays will show as a late daily run, which is expected.
 
-**Fresh prices for the time machine (optional).** In Vercel: Project → Settings → Git → Deploy Hooks, create a hook for `main`, and store its URL as the `VERCEL_DEPLOY_HOOK_URL` repository secret. The daily job then rebuilds the site after each run, so the static price file includes the latest close ([D-044](decisions.md)). Without it, the file refreshes on each deploy.
+### Fresh prices for the time machine (Vercel deploy hook, optional)
 
-**On-time daily runs (cron-job.org).** GitHub often starts scheduled runs hours late, so an outside scheduler starts the daily job on the minute ([D-048](decisions.md)). To set it up, once:
+In Vercel: Project → Settings → Git → Deploy Hooks, create a hook for `main`, and store its URL as the `VERCEL_DEPLOY_HOOK_URL` repository secret. The daily job then rebuilds the site after each run, so the static price file includes the latest close ([D-044](decisions.md)). Without it, the file refreshes on each deploy.
+
+### On-time daily runs (cron-job.org)
+
+GitHub often starts scheduled runs hours late, so an outside scheduler starts the daily job on the minute ([D-048](decisions.md)). To set it up, once:
 
 1. **Token.** In GitHub: profile picture → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Name it `parakh-cron`, set **Repository access** to *Only select repositories* → `vanshajvr/parakh`, and under **Repository permissions** set **Actions** to *Read and write* (nothing else). Pick the longest expiry you're comfortable with and put a reminder in your calendar to renew it.
 2. **Job.** Create a free account at [cron-job.org](https://cron-job.org), then Create cronjob:
@@ -128,14 +149,3 @@ A short checklist, because most of the issues reviewers found were claims that h
 3. **Stale words.** Search for removed features and old names (e.g. `git grep -i "stronger edge"`) across the app, its metadata and the docs.
 4. **Tests and build.** `pytest`, `npm test`, `npx tsc -b`, `npm run lint` and `npm run build` all pass.
 5. **Decision log.** New choices, and changes to old ones, are written up with the alternatives.
-
-## Deployment
-
-| Piece | Where | Config |
-|---|---|---|
-| API | Render (free plan, Singapore) | [`render.yaml`](../render.yaml); set `DATABASE_URL` in the dashboard |
-| Frontend | Vercel (root directory `frontend`), live at [parakh-bi78.vercel.app](https://parakh-bi78.vercel.app/) | [`frontend/vercel.json`](../frontend/vercel.json) forwards `/api/*` to the API |
-| Jobs | GitHub Actions | `DATABASE_URL` secret |
-| Database | Neon Postgres (Singapore) | — |
-
-Because Vercel forwards `/api/*` to Render, the browser only ever talks to one site: no CORS configuration is needed, and Vercel preview deployments work too.

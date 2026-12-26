@@ -39,6 +39,8 @@ Even at face value, the edge (about 0.2% over 5 days) is smaller than trading co
 | SQL over ~9,900 backtested calls | [SQL analysis](analysis/track_record_sql.ipynb) |
 | Setup, deployment and operations | [Development guide](docs/development.md) |
 
+All docs, with reading times: [docs/](docs/README.md).
+
 ## How it works
 
 ```mermaid
