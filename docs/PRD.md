@@ -1,6 +1,10 @@
 # Product Requirements: Parakh
 
-> Status: v1, built and live · Owner: Vanshaj Verma · Last updated: 2026-10-24
+> Status: v1, built and live · Owner: Vanshaj Verma · Last updated: 2026-12-27
+
+Who Parakh is for, the problem it solves, what's in scope and how success is measured. [All docs](README.md)
+
+**Contents:** [Summary](#1-summary) · [Problem](#2-problem) · [Target user](#3-target-user) · [Principles](#4-product-principles) · [Key decisions](#5-key-decisions) · [Scope](#6-mvp-scope) · [Success metrics](#7-success-metrics) · [Risks](#8-risks-and-mitigations) · [Roadmap](#9-roadmap)
 
 ## 1. Summary
 
@@ -73,10 +77,8 @@ On the phone, every screen shows a short summary first and reveals detail on tap
    - The track record for this stock.
 3. **Track record**
    - The full public ledger of live calls and their outcomes.
-   - A calibration chart: "when we said 70%, were we right about 70% of the time?"
-   - A comparison with the baselines.
-   - The worst periods, shown openly.
-   - The simulated backtest record, clearly labelled.
+   - The live hit rate against a coin flip, with its likely range.
+   - The simulated backtest record, clearly labelled: hit rate by year (worst years shown openly), a calibration chart ("when we said 60%, were we right about 60% of the time?") and the edge against trading costs.
 4. **How it works**
    - A beginner-friendly explainer of the indicators used.
    - The model card: data, method, evaluation and limitations.
@@ -85,7 +87,7 @@ On the phone, every screen shows a short summary first and reveals detail on tap
    - Every market word the app uses, in plain English and Hindi, with an example. Any dotted word in the app opens its meaning.
 6. **Practice: the time machine** (D-033, D-039 to D-041)
    - Pick a scenario (the 2020 crash, the 2021 rally, 18 flat months from October 2021, a decade of SIP, or a mystery period with the dates hidden) and a starting amount.
-   - Time plays forward on its own; buy by rupees or shares and sell any number of shares, of any NIFTY 50 stock or a NIFTY 50 ETF, with real charges, filled at the next day's open.
+   - Time plays forward on its own; buy by rupees or shares and sell any number of shares, of any NIFTY 50 stock, a NIFTY 50 ETF or a gold ETF (D-049), with real charges, filled at the next day's open. A demerger hands holders the new company's shares (D-050).
    - The game stops on sharp market moves, or when your money is 15% down, and asks what you'll do.
    - A report card compares you with the same money left in the index fund, notes what followed each choice, and links short lessons.
    - A picture strip and a spotlight tour show first-time players how to play.
@@ -158,7 +160,8 @@ See [model-card.md](model-card.md) for current numbers.
 | 16 | Motion and daily suggestions (D-036) |
 | 17 | News as context for moves (D-037) |
 | 18 | Practice: the time machine, with interruptions, a report card, lessons and a how-to-play tour (D-039 to D-041) |
-| 19 | User test with 5–10 beginners, fixes and write-up |
+| After 18 | Reliability (D-043, D-047, D-048), gold and demergers in the time machine (D-049, D-050), beige theme and visuals (D-051) |
+| 19 | User test with 5–10 beginners, fixes and write-up (kit ready in [user-test/](user-test/README.md)) |
 | Later | Ideas above; taxes in the simulator |
 
 ## 10. Disclaimer

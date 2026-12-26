@@ -2,7 +2,7 @@
 
 A short test with 5–10 beginners to find out whether the time machine teaches what it claims to,
 and where people get stuck. Each session takes about 30 minutes. You run the sessions; this guide
-gives you the questions, the tasks, what to watch for and what to record.
+gives you the questions, the tasks, what to watch for and what to record. [All docs](../README.md)
 
 ## What we want to learn
 

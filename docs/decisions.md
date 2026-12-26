@@ -1,6 +1,107 @@
 # Decision Log
 
-Each entry records what was decided, why, and what else was considered. Newest first.
+Every product, model and engineering choice in Parakh, with why it was made and what else was considered. There are 51. D-027 is reserved for parked research that hasn't been decided yet.
+
+## Start here
+
+If you read only five, read these: they explain why Parakh is what it is.
+
+1. [D-001](#d-001--positioning-signals-with-receipts-not-accurate-predictions) Positioning: "signals with receipts", not "accurate predictions"
+2. [D-008](#d-008--target-beats-the-nifty-50-over-5-days-not-price-goes-up) Target: "beats the NIFTY 50 over 5 days", not "price goes up"
+3. [D-022](#d-022--modelling-pass-evaluation-rules-fixed-before-any-experiment) Modelling pass: evaluation rules fixed before any experiment
+4. [D-024](#d-024--publish-the-reversal-rule-show-per-stock-ranges) Publish the reversal rule; show per-stock ranges
+5. [D-033](#d-033--from-signals-to-practice) From signals to practice
+
+## By topic
+
+<details><summary><b>Product direction and users</b> (9)</summary>
+
+- [D-046](#d-046--what-parakh-is-for-data-terms-and-regulation) What Parakh is, for data terms and regulation
+- [D-033](#d-033--from-signals-to-practice) From signals to practice
+- [D-017](#d-017--name-parakh) Name: Parakh
+- [D-008](#d-008--target-beats-the-nifty-50-over-5-days-not-price-goes-up) Target: "beats the NIFTY 50 over 5 days", not "price goes up"
+- [D-004](#d-004--wording-lean-not-buysell) Wording: "lean", not "Buy/Sell"
+- [D-003](#d-003--5-trading-day-horizon-1520-stocks) 5-trading-day horizon, 15–20 stocks
+- [D-002](#d-002--primary-user-is-a-beginner-retail-investor) Primary user is a beginner retail investor
+- [D-001](#d-001--positioning-signals-with-receipts-not-accurate-predictions) Positioning: "signals with receipts", not "accurate predictions"
+- [D-000](#d-000--rebuild-from-the-original-notebook) Rebuild from the original notebook
+
+</details>
+
+<details><summary><b>The model and how it was tested</b> (12)</summary>
+
+- [D-032](#d-032--one-label-for-every-call) One label for every call
+- [D-024](#d-024--publish-the-reversal-rule-show-per-stock-ranges) Publish the reversal rule; show per-stock ranges
+- [D-023](#d-023--calibrate-on-out-of-fold-scores-abstain-rather-than-invert) Calibrate on out-of-fold scores; abstain rather than invert
+- [D-022](#d-022--modelling-pass-evaluation-rules-fixed-before-any-experiment) Modelling pass: evaluation rules fixed before any experiment
+- [D-019](#d-019--warn-about-stocks-the-model-handles-badly-dont-hide-them-yet) Warn about stocks the model handles badly; don't hide them (yet)
+- [D-013](#d-013--reasons-say-biggest-factors-not-because) Reasons say "Biggest factors", not "because"
+- [D-012](#d-012--model-selection-by-brier-score-simpler-model-wins-ties) Model selection by Brier score, simpler model wins ties
+- [D-011](#d-011--probabilities-centred-within-each-day-base-model-refit-after-calibration) Probabilities centred within each day; base model refit after calibration
+- [D-010](#d-010--the-no-call-band-is-sized-by-coverage-not-a-fixed-threshold) The "No call" band is sized by coverage, not a fixed threshold
+- [D-009](#d-009--extra-features-tested-and-dropped) Extra features tested and dropped
+- [D-007](#d-007--explanations-use-fixed-templates-not-an-llm-for-now) Explanations use fixed templates, not an LLM (for now)
+- [D-005](#d-005--bearish-leans-kept) Bearish leans kept
+
+</details>
+
+<details><summary><b>The ledger, data and API</b> (6)</summary>
+
+- [D-045](#d-045--no-verdict-on-a-call-until-its-scored) No verdict on a call until it's scored
+- [D-021](#d-021--offline-show-the-last-saved-calls-never-stale-data-silently) Offline: show the last saved calls, never stale data silently
+- [D-016](#d-016--a-thin-read-only-api-that-shares-the-model-cards-scoring-code) A thin, read-only API that shares the model card's scoring code
+- [D-015](#d-015--ledger-integrity-rules-are-enforced-by-the-system-not-by-promise) Ledger integrity rules are enforced by the system, not by promise
+- [D-014](#d-014--weekly-retrain-daily-predict-and-score-models-stored-in-the-database) Weekly retrain, daily predict-and-score; models stored in the database
+- [D-006](#d-006--live-track-record-kept-separate-from-the-backtest) Live track record kept separate from the backtest
+
+</details>
+
+<details><summary><b>The time machine</b> (6)</summary>
+
+- [D-050](#d-050--demergers-credit-the-new-companys-shares-in-the-time-machine) Demergers credit the new company's shares in the time machine
+- [D-049](#d-049--gold-in-the-time-machine-and-no-prices-on-split-glitch-days) Gold in the time machine, and no prices on split glitch days
+- [D-044](#d-044--the-time-machines-prices-as-a-static-file) The time machine's prices as a static file
+- [D-041](#d-041--show-how-to-play-dont-tell) Show how to play, don't tell
+- [D-040](#d-040--interruptions-a-report-card-and-lessons) Interruptions, a report card and lessons
+- [D-039](#d-039--the-time-machines-rules-and-engine) The time machine's rules and engine
+
+</details>
+
+<details><summary><b>Screens and design</b> (13)</summary>
+
+- [D-051](#d-051--beige-theme-with-a-lightdark-toggle-and-visuals-before-sentences) Beige theme with a light/dark toggle, and visuals before sentences
+- [D-038](#d-038--a-workspace-for-today-on-laptops) A workspace for Today on laptops
+- [D-036](#d-036--calm-motion-that-makes-the-site-feel-alive-not-live) Calm motion that makes the site feel alive, not live
+- [D-035](#d-035--every-no-call-says-why) Every "No call" says why
+- [D-034](#d-034--english-and-hindi-with-a-glossary) English and Hindi, with a glossary
+- [D-031](#d-031--an-adaptive-landing-page-market-first-until-there-are-calls) An adaptive landing page: market first until there are calls
+- [D-030](#d-030--market-movers-and-a-screener-across-the-whole-nifty-50) Market movers and a screener across the whole NIFTY 50
+- [D-029](#d-029--an-interactive-chart-library-standard-candle-colours-full-history) An interactive chart library, standard candle colours, full history
+- [D-028](#d-028--daily-candlestick-charts-in-neutral-ink-as-an-explainer) Daily candlestick charts, in neutral ink, as an explainer
+- [D-026](#d-026--fill-the-wait-with-data-we-already-hold-every-section-starts-closed) Fill the wait with data we already hold; every section starts closed
+- [D-025](#d-025--show-calls-in-progress-once-a-day-no-live-prices) Show calls in progress, once a day; no live prices
+- [D-020](#d-020--a-custom-svg-price-chart-instead-of-a-charting-library) A custom SVG price chart instead of a charting library
+- [D-018](#d-018--installable-web-app-pwa-calm-editorial-design-details-on-demand) Installable web app (PWA), calm editorial design, details on demand
+
+</details>
+
+<details><summary><b>News</b> (2)</summary>
+
+- [D-042](#d-042--news-off-until-a-source-allows-public-display) News off until a source allows public display
+- [D-037](#d-037--news-as-context-for-a-move-never-as-a-tip) News as context for a move, never as a tip
+
+</details>
+
+<details><summary><b>Running it every day</b> (3)</summary>
+
+- [D-048](#d-048--an-outside-scheduler-starts-the-daily-job-on-time) An outside scheduler starts the daily job on time
+- [D-047](#d-047--run-the-daily-job-many-times-a-day-and-alert-on-a-missed-window) Run the daily job many times a day, and alert on a missed window
+- [D-043](#d-043--alerts-for-missed-runs-and-a-keepalive) Alerts for missed runs, and a keepalive
+
+</details>
+
+## All decisions, newest first
+
 
 ---
 
